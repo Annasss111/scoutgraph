@@ -1,4 +1,5 @@
 """Modèles de valeur, validation croisée imbriquée et collection player_value (règles : PROTOCOLE.md)."""
+import json
 import os
 from datetime import datetime, time, timezone
 from pathlib import Path
@@ -37,6 +38,11 @@ MODELES = {
     "M1 boosting": ("boosting", BLOC_M1), "M2 boosting": ("boosting", BLOC_M2),
     "M3 boosting": ("boosting", BLOC_M3),
 }
+# ajout exploratoire (PROTOCOLE.md, 29/12/2026) : jamais candidat au choix du modèle final
+SANS_GRAPHE = {"M3 Ridge sans graphe": ("ridge", BLOC_M1 + ["points_par_match"]),
+               "M3 boosting sans graphe": ("boosting", BLOC_M1 + ["points_par_match"])}
+TOUS = MODELES | SANS_GRAPHE
+STATS = [f"{t}_p90" for t in TOTAUX] + ["precision_passes", "pagerank_rel", "betweenness_rel"]
 GRILLES = {
     "ridge": {"modele__alpha": [0.1, 1, 3, 10, 30, 100, 300]},
     "boosting": {"modele__max_iter": [100, 250], "modele__max_leaf_nodes": [4, 8],
@@ -46,7 +52,7 @@ GRILLES = {
 
 def estimateur(nom, graine):
     """Modèle avec réglages choisis par validation interne (sauf M0, sans réglage)."""
-    genre, variables = MODELES[nom]
+    genre, variables = TOUS[nom]
     numeriques = [v for v in variables if v not in CATEGORIES]
     prepa = ColumnTransformer([
         ("num", StandardScaler(), numeriques),
@@ -77,7 +83,7 @@ def hors_echantillon(df, noms):
     y = np.log(df["valeur_2016"].to_numpy())
     taches = [(nom, d) for nom in noms for d in decoupages(len(df))]
     sorties = Parallel(n_jobs=8)(
-        delayed(_un_groupe)(nom, df[MODELES[nom][1]], y, *d) for nom, d in taches)
+        delayed(_un_groupe)(nom, df[TOUS[nom][1]], y, *d) for nom, d in taches)
     pred = {nom: np.full((REPETITIONS, len(df)), np.nan) for nom in noms}
     for (nom, _), (r, test, p) in zip(taches, sorties):
         pred[nom][r, test] = p
@@ -125,9 +131,11 @@ def importances(df, nom):
 
 
 def ajouter_ecarts(df, pred, final):
-    """Écarts et rangs du modèle final et de la référence M0."""
+    """Écarts et rangs du modèle final, de M0 et, si elle est fournie, de la version sans effet équipe (M2)."""
     df, reel = df.copy(), np.log(df["valeur_2016"])
-    for suffixe, nom in (("", final), ("_m0", "M0")):
+    for suffixe, nom in (("", final), ("_m0", "M0"), ("_m2", "M2 boosting")):
+        if nom not in pred:
+            continue
         estime = pred[nom].mean(axis=0)
         df[f"estimee{suffixe}"] = np.exp(estime)
         df[f"ecart{suffixe}"] = estime - reel
@@ -137,15 +145,39 @@ def ajouter_ecarts(df, pred, final):
     return df
 
 
+def fourchette(ecart):
+    """Percentiles 10 et 90 de valeur réelle / valeur estimée, d'après les erreurs hors échantillon."""
+    bas, haut = np.exp(np.percentile(-np.asarray(ecart), [10, 90]))
+    return float(bas), float(haut)
+
+
+def jour(d):
+    """Date en datetime pour MongoDB ; None si absente."""
+    return None if pd.isna(d) else datetime.combine(d, time(), timezone.utc)
+
+
+def montant(v):
+    return None if pd.isna(v) else int(v)
+
+
 def enregistrer(db, df, version):
     """Une ligne par joueur et saison ; les lignes d'une ancienne exécution devenues inutiles sont retirées."""
     db.player_value.create_index([("sb_id", 1), ("season", 1)], unique=True)
     db.player_value.create_index("rang")
+    bas, haut = fourchette(df["ecart"])
     db.player_value.bulk_write([UpdateOne({"sb_id": int(j.sb_id), "season": SAISON}, {"$set": {
         "tm_id": int(j.tm_id), "nom": j.nom, "club_name": j.club, "competition": j.championnat,
         "poste": j.poste, "age": round(j.age, 2), "minutes": round(j.minutes, 1),
         "valeur_reelle_eur": int(j.valeur_2016),
-        "date_valeur": datetime.combine(j.date_2016, time(), timezone.utc),
+        "date_valeur": jour(j.date_2016), "age_revolu": int(j.age_revolu), "clubs": j.clubs,
+        "historique": [{"date": jour(d), "valeur_eur": v} for d, v in j.historique],
+        "estimee_basse_eur": int(round(j.estimee * bas)), "estimee_haute_eur": int(round(j.estimee * haut)),
+        "ecart_log_m2": float(j.ecart_m2), "rang_m2": int(j.rang_m2),
+        "confirme_sans_equipe": bool(j.sous_evalue and j.sous_evalue_m2),
+        "stats": {s: None if pd.isna(getattr(j, s)) else float(getattr(j, s)) for s in STATS},
+        # inconnu en juin 2016 : à ne montrer que comme vérification a posteriori
+        "a_posteriori": {"valeur_ete2016_eur": montant(j.valeur_ete2016), "date_ete2016": jour(j.date_ete2016),
+                         "valeur_2018_eur": montant(j.valeur_2018), "date_2018": jour(j.date_2018)},
         "valeur_estimee_eur": int(round(j.estimee)), "ecart_log": float(j.ecart), "rang": int(j.rang),
         "sous_evalue": bool(j.sous_evalue), "ecart_log_m0": float(j.ecart_m0), "rang_m0": int(j.rang_m0),
         "version_modele": version}}, upsert=True) for j in df.itertuples()])
@@ -159,13 +191,16 @@ def main():
     print("Joueurs conservés à chaque étape :")
     df = construire(db)
     y = np.log(df["valeur_2016"].to_numpy())
-    pred = hors_echantillon(df, list(MODELES))
+    pred = hors_echantillon(df, list(TOUS))
     erreurs = {m: np.abs(p - y).mean(axis=0) for m, p in pred.items()}
-    final, meilleur = choisir(erreurs)
+    final, meilleur = choisir({m: erreurs[m] for m in MODELES})
+    mesures = {m: {"mae": float(np.mean([mean_absolute_error(y, q) for q in p])),
+                   "r2": float(np.mean([r2_score(y, q) for q in p]))} for m, p in pred.items()}
 
     lignes = ["| Modèle | MAE (log) | écart-type | R² (log) | écart-type | MAE - MAE du meilleur [IC 95 %] |",
               "|---|---|---|---|---|---|"]
-    for m, p in pred.items():
+    for m in MODELES:
+        p = pred[m]
         mae = [mean_absolute_error(y, q) for q in p]
         r2 = [r2_score(y, q) for q in p]
         d = difference_mae(erreurs[m], erreurs[meilleur])
@@ -178,19 +213,36 @@ def main():
             nb = "M0" if b == "M0" else f"{b} {g}"
             d = difference_mae(erreurs[f"{a} {g}"], erreurs[nb])
             apports.append(f"| {a} {g} face à {nb} | {d[0]:+.4f} [{d[1]:+.4f} ; {d[2]:+.4f}] |")
+    graphe, comparaison = {}, ["| Modèle | MAE sans graphe | R² sans graphe | MAE avec graphe moins sans graphe [IC 95 %] |",
+                               "|---|---|---|---|"]
+    for g in ("Ridge", "boosting"):
+        sans = f"M3 {g} sans graphe"
+        d = difference_mae(erreurs[f"M3 {g}"], erreurs[sans])
+        graphe[g] = [float(v) for v in d]
+        comparaison.append(f"| M3 {g} | {mesures[sans]['mae']:.3f} | {mesures[sans]['r2']:.3f} | "
+                           f"{d[0]:+.4f} [{d[1]:+.4f} ; {d[2]:+.4f}] |")
+    df = ajouter_ecarts(df, pred, final)
+    bas, haut = fourchette(df["ecart"])
     imp = importances(df, final)
     texte = "\n".join([
         "# Modèles de valeur", "", f"{len(df)} joueurs. Écart-type entre les {REPETITIONS} répétitions.", "",
         *lignes, "", f"Meilleur : **{meilleur}**. Modèle final (le plus simple des équivalents) : **{final}**.",
         "", "## Apport de chaque bloc (négatif = mieux)", "", *apports, "",
+        "## M3 sans scores de graphe (exploratoire, ajouté le 29/12/2026)", "", "Négatif = les scores de graphe aident.",
+        "", *comparaison, "",
         f"## Importance des variables ({final})", "",
         "Hausse de la MAE hors échantillon quand la variable est mélangée.", "",
         "| Variable | Hausse de MAE | écart-type entre groupes |", "|---|---|---|",
         *[f"| {v} | {r.hausse_mae:.4f} | {r.ecart_type:.4f} |" for v, r in imp.iterrows()], ""])
     RESULTATS.mkdir(parents=True, exist_ok=True)
     (RESULTATS / "modeles.md").write_text(texte, encoding="utf-8")
+    (RESULTATS / "modeles.json").write_text(json.dumps({
+        "joueurs": len(df), "final": final, "modeles": mesures, "gain_graphe_m3": graphe,
+        "fourchette": {"bas": bas, "haut": haut},
+        "importances": {v: float(h) for v, h in imp["hausse_mae"].items()}}, indent=1, ensure_ascii=False),
+        encoding="utf-8")
     print(texte)
-    enregistrer(db, ajouter_ecarts(df, pred, final), f"{final} v{VERSION}")
+    enregistrer(db, df, f"{final} v{VERSION}")
 
 
 if __name__ == "__main__":

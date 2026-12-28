@@ -25,6 +25,15 @@ Meilleur : **M3 boosting**. Modèle final (le plus simple des équivalents) : **
 | M3 Ridge face à M2 Ridge | -0.0587 [-0.0732 ; -0.0449] |
 | M3 boosting face à M2 boosting | -0.0973 [-0.1156 ; -0.0801] |
 
+## M3 sans scores de graphe (exploratoire, ajouté le 29/12/2026)
+
+Négatif = les scores de graphe aident.
+
+| Modèle | MAE sans graphe | R² sans graphe | MAE avec graphe moins sans graphe [IC 95 %] |
+|---|---|---|---|
+| M3 Ridge | 0.471 | 0.740 | +0.0002 [-0.0014 ; +0.0019] |
+| M3 boosting | 0.452 | 0.762 | +0.0023 [-0.0005 ; +0.0051] |
+
 ## Importance des variables (M3 boosting)
 
 Hausse de la MAE hors échantillon quand la variable est mélangée.

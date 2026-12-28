@@ -67,6 +67,36 @@ def regrouper(lignes):
     return joueurs
 
 
+def age_revolu(naissance, le=JUIN_2016):
+    """Âge en années complètes."""
+    return le.year - naissance.year - ((le.month, le.day) < (naissance.month, naissance.day))
+
+
+def clubs_saison(lignes, derniers_matchs):
+    """{joueur: ses clubs de la saison, du plus au moins de minutes}.
+
+    Les clubs où il est resté sur le banc (0 minute) sont gardés. derniers_matchs : {(joueur, club): date}.
+    """
+    clubs = defaultdict(list)
+    for d in lignes:
+        clubs[d["sb_id"]].append({
+            "club_sb_id": d["club_sb_id"], "club_name": d["club_name"], "competition": d["competition"],
+            "minutes": round(d["minutes_sb"], 1),
+            "dernier_match": derniers_matchs.get((d["sb_id"], d["club_sb_id"]))})
+    return {j: sorted(c, key=lambda x: -x["minutes"]) for j, c in clubs.items()}
+
+
+def derniers_matchs(db):
+    """{(joueur, club): date du dernier match où il est sur la feuille de match}."""
+    dates = {m["match_id"]: m["match_date"] for m in db.matches.find({"season": SAISON})}
+    res = {}
+    for f in db.lineups.find({"season": SAISON}, {"match_id": 1, "team_id": 1, "lineup.player_id": 1}):
+        for p in f["lineup"]:
+            cle = (p["player_id"], f["team_id"])
+            res[cle] = max(res.get(cle, ""), dates[f["match_id"]])
+    return res
+
+
 def derniere_valeur(valeurs, le, jours_max=365):
     """Dernière (date, montant) connue à la date donnée, incluse."""
     ok = [v for v in valeurs if v[0] <= le and (le - v[0]).days <= jours_max]
@@ -154,11 +184,16 @@ def construire(db, verbeux=True):
         {"date_of_birth": {"$ne": None}}, {"tm_id": 1, "date_of_birth": 1})}
     naissances.update(dates_naissance())
     df = df[df["tm_id"].isin(naissances)].copy()
+    df["age_revolu"] = [age_revolu(naissances[i].date()) for i in df["tm_id"]]
     df["age"] = [age(naissances[i].date()) for i in df["tm_id"]]
     df["age2"] = df["age"] ** 2
     etapes.append(("avec date de naissance", len(df)))
 
+    clubs = clubs_saison(db.player_season.find({"season": SAISON}), derniers_matchs(db))
+    df["clubs"] = df["sb_id"].map(clubs)
+
     valeurs = lire_valeurs(set(df["tm_id"]))
+    df["historique"] = [sorted(v for v in valeurs[i] if v[0] <= JUIN_2016) for i in df["tm_id"]]
     for nom, choix in (("2016", lambda v: derniere_valeur(v, JUIN_2016)),
                        ("ete2016", lambda v: premiere_valeur(v, *ETE_2016)),
                        ("2018", lambda v: derniere_valeur(v, JUIN_2018))):

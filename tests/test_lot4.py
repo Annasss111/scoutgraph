@@ -108,3 +108,27 @@ def test_regression_retrouve_le_coefficient():
     d["evo"] = 0.3 * d["ecart"] - 0.2 * np.log(d["v"]) - 0.1 * d["age"] + rng.normal(size=n) * 0.1
     r = evaluate.regression(d, "evo", "ecart", "v")
     assert r["ecart"][0] == pytest.approx(0.3, abs=0.02) and r["depart"][0] == pytest.approx(-0.2, abs=0.02)
+
+
+def test_age_revolu():
+    assert dataset.age_revolu(date(1985, 6, 30)) == 31
+    assert dataset.age_revolu(date(1985, 7, 1)) == 30
+
+
+def test_clubs_saison_garde_tous_les_clubs():
+    lignes = [{"sb_id": 1, "club_sb_id": c, "club_name": n, "competition": "X", "minutes_sb": m}
+              for c, n, m in ((10, "A", 300.0), (20, "B", 600.0), (30, "C", 0))]
+    clubs = dataset.clubs_saison(lignes, {(1, 10): "2016-05-01", (1, 20): "2016-01-01"})[1]
+    assert [(c["club_name"], c["minutes"]) for c in clubs] == [("B", 600), ("A", 300), ("C", 0)]
+
+
+def test_fourchette_multiplie_la_valeur_estimee():
+    ecart = np.log(np.array([0.5, 1, 1, 1, 2]))          # estimée / réelle
+    bas, haut = model.fourchette(ecart)
+    assert bas < 1 < haut and bas == pytest.approx(1 / haut)
+
+
+def test_modele_sans_graphe_hors_du_choix():
+    assert not set(model.SANS_GRAPHE) & set(model.MODELES)
+    sans = model.SANS_GRAPHE["M3 boosting sans graphe"][1]
+    assert set(model.BLOC_M3) - set(sans) == {"pagerank_rel", "betweenness_rel"}

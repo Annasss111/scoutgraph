@@ -1,4 +1,6 @@
 """Contrôle des écarts de juin 2016 avec les valeurs de juin 2018 (règles : PROTOCOLE.md)."""
+import json
+
 import numpy as np
 import pandas as pd
 from scipy.stats import rankdata
@@ -205,6 +207,12 @@ def main():
               f"**{f(compl)}**", "",
               f"Joueurs dont la valeur n'a pas changé à l'été ({r['n']}) : Spearman du modèle final "
               f"{f(r['rho_final'])}, M0 {f(r['rho_m0'])}.", ""]
+
+    (RESULTATS / "controle_2018.json").write_text(json.dumps({
+        "B": {"joueurs": b["n"], "spearman": b["rho_final"], "gain_m0": b["rho_gain"],
+              "mediane_sous_evalues": b["sous_final"], "mediane_autres": b["autres_final"]},
+        "sans_mise_a_jour_ete": {"joueurs": r["n"], "spearman": r["rho_final"]}},
+        indent=1, default=float), encoding="utf-8")
 
     texte += ["## Sensibilité : valeurs de 180 jours au plus", ""]
     d = base[[(JUIN_2016 - x).days <= 180 for x in base["date_2016"]]].reset_index(drop=True)
