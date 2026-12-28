@@ -4,7 +4,7 @@
 """
 from lot3.common import mongo_db, neo4j_driver
 
-FIELDS = ["from_sb_id", "to_sb_id", "club_sb_id", "competition_id", "season", "passes"]
+FIELDS = ["from_sb_id", "to_sb_id", "club_sb_id", "competition_id", "season", "passes_count"]
 
 SETUP = [
     "DROP INDEX player_sb_id_idx IF EXISTS",  # index simple créé par le Lot 2
@@ -18,7 +18,7 @@ MERGE (a:Player {sb_id: row.from_sb_id})
 MERGE (b:Player {sb_id: row.to_sb_id})
 MERGE (a)-[r:PASSED_TO {club_sb_id: row.club_sb_id, season: row.season,
                         competition_id: row.competition_id}]->(b)
-SET r.passes = row.passes
+SET r.passes = row.passes_count
 """
 
 
@@ -39,8 +39,8 @@ def main(batch_size=5000):
             s.run(stmt).consume()
         for i in range(0, len(rows), batch_size):
             s.run(LOAD, batch=rows[i:i + batch_size]).consume()
-        names = [{"id": d["sb_id"], "name": d["player_name"]}
-                 for d in db.player_season.find({"player_name": {"$ne": None}})]
+        names = [{"id": d["sb_id"], "name": d.get("player_nickname") or d["sb_name"]}
+                 for d in db.player_season.find({"sb_name": {"$ne": None}})]
         s.run("UNWIND $rows AS r MATCH (p:Player {sb_id: r.id}) "
               "SET p.name = coalesce(p.name, r.name)", rows=names).consume()
         total = s.run("MATCH ()-[r:PASSED_TO]->() RETURN count(r) AS c").single()["c"]

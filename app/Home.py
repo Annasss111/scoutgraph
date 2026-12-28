@@ -67,5 +67,11 @@ with col2:
         if st.button("Ouvrir la page Transferts", type="primary", use_container_width=True):
             st.switch_page("pages/transferts.py")
 
+with st.container(border=True):
+    st.markdown("### 🕸️ Lot 3 — Style de jeu")
+    st.write("Réseaux de passes, joueurs centraux et simulation d'absence.")
+    if st.button("Ouvrir la page Style de jeu", type="primary", use_container_width=True):
+        st.switch_page("pages/style_de_jeu.py")
+
 st.markdown("---")
 st.caption("Données événementielles : StatsBomb Open Data (Hudl) · Données marchandes : Transfermarkt")

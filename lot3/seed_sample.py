@@ -19,7 +19,7 @@ def build(n_teams=6, n_players=11, seed=42):
         hub = ids[rng.randrange(n_players)]
         for i, a in enumerate(ids):
             players.append({"sb_id": a, "club_sb_id": club, "season": SEASON,
-                            "player_name": f"Joueur {t}-{i + 1}", "minutes": rng.randint(500, 3000)})
+                            "club_name": f"Équipe {t}", "sb_name": f"Joueur {t}-{i + 1}", "minutes": rng.randint(500, 3000)})
             for j, b in enumerate(ids):
                 if a == b:
                     continue
@@ -29,7 +29,7 @@ def build(n_teams=6, n_players=11, seed=42):
                 if t % 2 and hub in (a, b): # une équipe sur deux dépend d'un meneur
                     n += 80
                 edges.append({"from_sb_id": a, "to_sb_id": b, "club_sb_id": club,
-                              "competition_id": "SAMPLE", "season": SEASON, "passes": n})
+                              "competition_id": "SAMPLE", "season": SEASON, "passes_count": n})
     return edges, players
 
 

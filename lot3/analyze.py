@@ -21,7 +21,7 @@ def main(n_styles=4):
             matched = db.player_season.bulk_write(ops).matched_count
             if matched < len(ops):
                 print(f"Équipe {club} : {len(ops) - matched} joueurs absents de player_season")
-            edges = [(d["from_sb_id"], d["to_sb_id"], d["passes"]) for d in db.pass_edges.find(key)]
+            edges = [(d["from_sb_id"], d["to_sb_id"], d["passes_count"]) for d in db.pass_edges.find(key)]
             rows.append({**key, **team_metrics(edges)})
     if not rows:
         raise SystemExit("Aucune relation PASSED_TO : lancer load_passes d'abord.")

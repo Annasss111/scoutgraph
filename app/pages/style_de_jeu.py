@@ -26,10 +26,13 @@ if not styles:
     st.warning("Lancer d'abord : python -m lot3.analyze")
     st.stop()
 
-team = st.selectbox("Équipe", styles, format_func=lambda t: f"{t['club_sb_id']} ({t['season']})")
+clubs = {d["club_sb_id"]: d.get("club_name") for d in db.player_season.find()}
+for t in styles:
+    t["club_name"] = clubs.get(t["club_sb_id"]) or str(t["club_sb_id"])
+team = st.selectbox("Équipe", styles, format_func=lambda t: f"{t['club_name']} ({t['season']})")
 key = {"club_sb_id": team["club_sb_id"], "season": team["season"]}
-edges = [(d["from_sb_id"], d["to_sb_id"], d["passes"]) for d in db.pass_edges.find(key)]
-names = {d["sb_id"]: d.get("player_name") or str(d["sb_id"]) for d in db.player_season.find(key)}
+edges = [(d["from_sb_id"], d["to_sb_id"], d["passes_count"]) for d in db.pass_edges.find(key)]
+names = {d["sb_id"]: d.get("player_nickname") or d.get("sb_name") or str(d["sb_id"]) for d in db.player_season.find(key)}
 ids = sorted({p for e in edges for p in e[:2]})
 label = lambda i: names.get(i, str(i))
 
