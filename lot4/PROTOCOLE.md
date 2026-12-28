@@ -1,0 +1,95 @@
+# Protocole du modèle de valeur (lot 4)
+
+Écrit le 28/12/2026, avant tout calcul de modèle. Tout changement est ajouté en bas, daté et justifié.
+
+Déjà connu à cette date (phase 1B) : effectifs, dates des valeurs, part des valeurs manquantes et sens
+des mises à jour de l'été 2016. Aucun modèle n'a été ajusté et aucun écart n'a été comparé à 2018.
+
+## 1. Données
+
+- Une ligne par joueur : clubs regroupés, 900 minutes ou plus au total, hors gardiens (leurs arrêts ne sont pas mesurés).
+- **Valeur 2016** : dernière valeur connue au 30/06/2016 inclus, 365 jours au plus. **Valeur 2018** : même règle au 30/06/2018.
+- **Valeur de l'été 2016** : première valeur entre le 01/07/2016 et le 31/08/2016.
+- Les valeurs sont lues dans `data/player_valuations.csv`, sans filtre de championnat.
+- Âge au 30/06/2016, en années.
+- Poste, championnat et club : ceux de la ligne joueur-club ayant le plus de minutes.
+- Six postes : défenseur central, latéral, milieu défensif ou central, milieu offensif, ailier, attaquant.
+  Les milieux gauche et droit (« Left/Right Midfield ») et les ailiers sont dans « ailier » ;
+  les pistons (« Wing Back ») sont dans « latéral ».
+- Totaux additionnés entre clubs, puis ramenés à 90 minutes.
+- Buts et xG **hors penalty**, calculés depuis `events` (périodes 1 à 4).
+- PageRank et intermédiarité : divisés par la moyenne de l'équipe, puis moyenne pondérée par les minutes.
+- `community` n'est pas utilisée : c'est une étiquette arbitraire.
+- Force de l'équipe : points par match du club dans `matches`, moyenne pondérée par les minutes.
+
+**Variables interdites** : valeur marchande, transfert, donnée postérieure au 30/06/2016, champs actuels de
+`tm_players` (`market_value_in_eur`, `highest_market_value_in_eur`, `club_tm_id`, `current_club_name`, etc.).
+De `tm_players`, seule la date de naissance sert de variable.
+
+## 2. Modèles
+
+Cible : log(valeur 2016), logarithme naturel.
+
+| Bloc | Variables |
+|---|---|
+| M0 | âge, âge², poste |
+| M1 | M0 + minutes, buts et xG hors penalty, passes décisives, tirs, passes clés, passes réussies, tacles, interceptions, dribbles (par 90 min), précision des passes, championnat |
+| M2 | M1 + PageRank et intermédiarité normalisés |
+| M3 | M2 + points par match de l'équipe |
+
+- M0 : régression linéaire. M1 à M3 : Ridge et gradient boosting (`HistGradientBoostingRegressor`).
+- Ridge : variables numériques standardisées, `alpha` parmi 0,1 ; 1 ; 3 ; 10 ; 30 ; 100 ; 300.
+- Gradient boosting : `learning_rate` 0,05 ; `max_iter` 100 ou 250 ; `max_leaf_nodes` 4 ou 8 ; `min_samples_leaf` 20 ou 40 ; `l2_regularization` 1.
+- Toute standardisation est apprise dans le groupe d'entraînement seulement.
+- Validation imbriquée : 5 groupes externes, répétés 5 fois (graines 0 à 4) ; réglages choisis par 5 groupes internes
+  (graine 100 + graine externe), selon la MAE. Mêmes découpages pour tous les modèles.
+- Prédiction d'un joueur : moyenne de ses 5 prédictions hors échantillon.
+
+## 3. Choix du modèle final
+
+- Critère unique : MAE hors échantillon en log sur 2016, moyenne des 5 répétitions. 2018 n'intervient jamais.
+- « Équivalent » : l'intervalle bootstrap à 95 % (2 000 tirages de joueurs, appariés) de la différence de MAE
+  avec le meilleur modèle contient 0. L'erreur d'un joueur est la moyenne de ses 5 erreurs absolues.
+- Parmi les équivalents, on garde le premier dans cet ordre : M0, Ridge M1, M2, M3, puis boosting M1, M2, M3.
+
+## 4. Écart
+
+- Écart = log(valeur estimée hors échantillon) - log(valeur réelle 2016).
+- « Sous-évalué » : les 20 % d'écarts les plus élevés parmi tous les joueurs du modèle.
+- Le même classement sert pour tous les contrôles.
+
+## 5. Contrôles avec 2018
+
+- **A** : log(valeur 2018) - log(valeur 2016).
+- **B** : log(valeur 2018) - log(valeur de l'été 2016), même classement.
+- **C** (demandé pour A et B) : même calcul avec l'écart de M0.
+
+Pour chacun : corrélation de Spearman ; évolution médiane des sous-évalués, des autres, et leur différence ;
+intervalles bootstrap à 95 % par percentiles, 2 000 tirages, graine 42. La différence de Spearman entre le modèle
+final et M0 est calculée sur les mêmes tirages.
+
+Régression linéaire de l'évolution sur l'écart, avec âge, âge², poste, championnat et log(valeur de départ) :
+valeur 2016 pour A, valeur de l'été pour B. Intervalles robustes HC3.
+
+**Lecture fixée d'avance.** A contient un lien mécanique : une valeur 2016 trop basse augmente à la fois l'écart et
+l'évolution. **B est donc le contrôle principal.** On parle de signal seulement si, dans B, l'intervalle de Spearman
+et celui du coefficient de régression sont tous deux au-dessus de 0. On dit que le modèle apporte plus que l'âge et
+le poste seulement si, dans B, l'intervalle de la différence de Spearman avec M0 est au-dessus de 0.
+
+## 6. Sensibilité
+
+- **180 jours** : même modèle final, réestimé sur les joueurs dont la valeur 2016 a 180 jours au plus ;
+  valeurs 2018 de 180 jours au plus.
+- **Valeurs 2018 manquantes, scénario pessimiste** : un sous-évalué sans valeur 2018 reçoit le 5e percentile des
+  évolutions observées ; un autre joueur sans valeur 2018 reçoit l'évolution médiane observée des autres.
+
+## 7. Limites connues d'avance
+
+- 87 % des valeurs 2016 datent d'avant le 1er mai : le modèle utilise la fin de saison, pas toujours la valeur.
+- Les valeurs Transfermarkt sont des estimations de la communauté, pas des prix de vente.
+- Les joueurs sans valeur 2018 sont plus âgés et moins chers.
+- Les intervalles bootstrap ne tiennent pas compte de l'incertitude de l'ajustement du modèle.
+
+## Changements
+
+Aucun.
