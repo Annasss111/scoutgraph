@@ -103,3 +103,18 @@ le poste seulement si, dans B, l'intervalle de la différence de Spearman avec M
   modèle final.
 - Ajout : Spearman de B parmi les seuls joueurs dont la valeur n'a pas changé à l'été, où cet élan est absent.
 - Conséquence : ce résultat est présenté comme exploratoire, car il a été décidé après avoir vu les données.
+
+
+**29/12/2026, avant la phase 3 : second ajout exploratoire, le modèle final reste M3 boosting.**
+
+- Ajout : M3 sans PageRank ni intermédiarité (M1 + points par match), en Ridge et en boosting, avec les mêmes
+  découpages. Mesure : MAE de M3 moins MAE de M3 sans graphe, intervalle bootstrap apparié à 95 %.
+- Raison : comparer M2 à M1 ne dit pas si les scores de graphe servent encore quand la force de l'équipe est connue.
+- Lecture fixée avant le calcul : gain détecté seulement si tout l'intervalle est sous 0. S'il contient 0, on écrit
+  « aucun gain détecté », pas « aucun gain ».
+- Conséquence : ajout décidé après le choix du modèle et la lecture de 2018. Il ne peut pas changer le modèle final.
+- Correction de lecture : chez les joueurs dont la valeur n'a pas changé à l'été, le signal « n'est plus détecté ».
+  L'intervalle contient 0 mais aussi des valeurs positives : il ne prouve pas une absence. De plus, ce groupe est
+  choisi d'après l'été 2016, donc après la date de l'estimation.
+- Fourchette affichée dans l'application : valeur estimée multipliée par les percentiles 10 et 90 des erreurs hors
+  échantillon (valeur réelle / valeur estimée) de tous les joueurs.
