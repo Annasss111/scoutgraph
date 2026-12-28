@@ -1,0 +1,263 @@
+"""Page Streamlit du Lot 4 : joueurs à examiner en juin 2016."""
+import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+import numpy as np
+import pandas as pd
+import plotly.graph_objects as go
+import streamlit as st
+from neo4j.exceptions import DriverError, Neo4jError
+from pymongo.errors import PyMongoError
+
+from lot3.common import mongo_db, neo4j_driver
+from lot4 import recrutement as r
+
+BLEU, GRIS, GRILLE = "#257de0", "#8a8a8a", "rgba(128,128,128,0.25)"
+SOURCES = ("Source des données de match : [StatsBomb Open Data](https://github.com/statsbomb/open-data) (Hudl), "
+           "saison 2015/2016 · Valeurs marchandes : Transfermarkt, via transfermarkt-datasets")
+
+st.set_page_config(page_title="ScoutGraph — Recrutement", page_icon="🎯", layout="wide")
+
+
+@st.cache_resource
+def base():
+    return mongo_db()
+
+
+@st.cache_resource
+def graphe():
+    return neo4j_driver()
+
+
+@st.cache_data(ttl=300, show_spinner="Lecture du classement…")
+def lire_donnees():
+    db = base()
+    clubs = {d["_id"]: (d["nom"], d["championnat"]) for d in db.player_season.aggregate([
+        {"$match": {"season": r.SAISON}},
+        {"$group": {"_id": "$club_sb_id", "nom": {"$first": "$club_name"}, "championnat": {"$first": "$competition"}}}])}
+    styles = list(db.team_style.find({"season": r.SAISON}, {"_id": 0}))
+    liens = {c["club_tm_id"]: c["club_sb_id"] for c in db.club_map.find({"status": "matched"})}
+    return r.charger(db), clubs, styles, liens
+
+
+@st.cache_data(ttl=300)
+def lire_coequipiers(tm_id):
+    return r.coequipiers(graphe(), tm_id)
+
+
+def nombre(v, decimales=1):
+    return f"{v:,.{decimales}f}".replace(",", " ").replace(".", ",")
+
+
+def millions(v):
+    return f"{nombre(v / 1e6, 2 if v < 1e6 else 1)} M€"
+
+
+def intervalle(t):
+    return f"{nombre(t[0], 3)} [{nombre(t[1], 3)} ; {nombre(t[2], 3)}]"
+
+
+def filtres(df):
+    s = st.sidebar
+    s.header("Filtres Recrutement")
+    championnat = s.selectbox("Championnat", [None] + sorted({c["competition"] for l in df["clubs"] for c in l}),
+                              format_func=lambda c: c or "Tous")
+    poste = s.selectbox("Poste", [None] + sorted(df["poste"].unique()), format_func=lambda p: p or "Tous")
+    bas, haut = int(df["age_revolu"].min()), int(df["age_revolu"].max())
+    ages = s.slider("Âge au 30/06/2016", bas, haut, (bas, 30))
+    plafond = float(np.ceil(df["valeur_reelle_eur"].max() / 1e6))
+    valeur = s.number_input("Valeur 2016 maximale (M€)", 0.0, plafond, plafond, step=1.0)
+    minutes = s.slider("Minutes minimales", 900, int(df["minutes"].max()), 900, step=50)
+    nom = s.text_input("Nom du joueur", placeholder="Ex. : Zárate")
+    return r.filtrer(df, championnat, poste, ages, valeur * 1e6, minutes, nom)
+
+
+def classement(choix, total):
+    st.caption(f"{len(choix)} joueurs sur {total}. Le rang est celui du classement complet, avant filtres. "
+               "Sur un petit écran, faire défiler le tableau vers la droite.")
+    st.dataframe(r.affichage(choix), hide_index=True, width="stretch", height=560, column_config={
+        "Joueur": st.column_config.TextColumn(pinned=True, width=120),
+        "Rang": st.column_config.NumberColumn(width=45), "Âge": st.column_config.NumberColumn(width=40),
+        "Poste": st.column_config.TextColumn(width=145), "Club(s)": st.column_config.TextColumn(width=190),
+        "2016 (M€)": st.column_config.NumberColumn(format="%.2f", width=75, help="Dernière valeur connue au 30/06/2016."),
+        "Date 2016": st.column_config.DateColumn(format="DD/MM/YYYY", width=85, help="Date de la valeur 2016."),
+        "Estimée (M€)": st.column_config.NumberColumn(format="%.2f", width=90),
+        "Fourchette (M€)": st.column_config.TextColumn(width=105),
+        "Écart": st.column_config.NumberColumn(
+            format="× %.2f", width=65, help="× 2 : le modèle estime une valeur deux fois plus élevée que la valeur de 2016."),
+        "À examiner": st.column_config.CheckboxColumn(width=80, help="Parmi les 20 % d'écarts les plus élevés."),
+        "Confirmé sans l'effet équipe": st.column_config.CheckboxColumn(
+            help="Aussi dans les 20 % les plus élevés d'un modèle qui ignore les résultats de l'équipe. "
+                 "C'est une information : rien ne montre que ces joueurs progressent davantage."),
+    })
+    st.download_button("Exporter en CSV", r.tableau(choix).to_csv(index=False, sep=";", decimal=",").encode("utf-8-sig"),
+                       "joueurs_a_examiner.csv", "text/csv")
+    st.caption("Fourchette : 80 % des joueurs du modèle ont une valeur réelle dans la leur, "
+               "d'après les erreurs hors échantillon. « Banc » : le joueur était sur la feuille de match mais n'a pas joué. "
+               "L'export contient aussi les minutes, au total et par club.")
+
+
+def graphique_percentiles(p):
+    p = p.iloc[::-1]
+    fig = go.Figure(go.Bar(
+        x=p["Percentile"], y=p["Statistique"], orientation="h", marker_color=BLEU, width=0.55,
+        text=p["Percentile"], textposition="outside", cliponaxis=False,
+        customdata=p[["Joueur", "Médiane du poste"]],
+        hovertemplate="%{y}<br>Joueur : %{customdata[0]:.2f}<br>Médiane du poste : %{customdata[1]:.2f}"
+                      "<br>Percentile : %{x}<extra></extra>"))
+    fig.add_vline(x=50, line={"color": GRIS, "width": 1, "dash": "dash"})
+    fig.update_layout(height=430, margin={"l": 0, "r": 30, "t": 10, "b": 0}, bargap=0.4, separators=", ")
+    fig.update_xaxes(range=[0, 104], title="Percentile (tirets : milieu du poste)", gridcolor=GRILLE)
+    return fig
+
+
+def graphique_valeurs(historique):
+    h = pd.DataFrame(historique)
+    fig = go.Figure(go.Scatter(
+        x=h["date"], y=h["valeur_eur"] / 1e6, mode="lines+markers", line={"color": BLEU, "width": 2, "shape": "hv"},
+        marker={"size": 8}, hovertemplate="%{x|%d/%m/%Y} : %{y:.2f} M€<extra></extra>"))
+    fig.update_layout(height=430, margin={"l": 0, "r": 10, "t": 10, "b": 0}, separators=", ")
+    fig.update_xaxes(range=[h["date"].min() - pd.Timedelta(days=60), "2016-06-30"], tickformat="%m/%Y", showgrid=False)
+    fig.update_yaxes(rangemode="tozero", title="Valeur (M€)", gridcolor=GRILLE)
+    return fig
+
+
+def compatibles(j, clubs, styles, liens):
+    st.subheader("Clubs compatibles : une piste, pas une prévision")
+    actuel = r.club_actuel(j["clubs"])
+    st.markdown(
+        f"Un club est proposé s'il remplit au moins un critère :\n"
+        f"- **style proche** : parmi les {r.NB_STYLES_PROCHES} équipes dont le réseau de passes ressemble le plus à celui "
+        f"de {actuel['club_name']}, dernier club de la saison (nombre de passes, densité, poids des trois joueurs "
+        f"principaux, réciprocité) ;\n"
+        f"- **coéquipier 2015/2016** : un joueur ayant porté le même maillot cette saison a aussi joué dans ce club la "
+        f"même saison. Les deux joueurs n'étaient pas forcément présents en même temps.\n\n"
+        f"Les clubs du joueur cette saison sont exclus. Le budget et les besoins des clubs ne sont pas pris en compte.")
+    amis = []
+    try:
+        amis = lire_coequipiers(j["tm_id"])
+    except (DriverError, Neo4jError, OSError):
+        st.warning("Neo4j ne répond pas : seuls les clubs au style proche sont affichés. "
+                   "Pour le démarrer : `docker compose up -d neo4j`.")
+    if not styles:
+        st.info("Styles de jeu absents : lancer `python -m lot3.analyze`.")
+    proximite = r.proximite_style(styles, actuel["club_sb_id"]) if styles else {}
+    table = r.clubs_compatibles(proximite, amis, clubs, j["clubs"], liens)
+    if table.empty:
+        st.info("Aucun club ne remplit ces critères.")
+    else:
+        st.dataframe(table, hide_index=True, width="stretch", height="content", column_config={
+            "Rang de style": st.column_config.NumberColumn(help="1 = le club au style le plus proche.")})
+
+
+def fiche(df, choix, clubs, styles, liens):
+    noms = {i: f"{n} — {r.texte_clubs(c)}" for i, n, c in zip(choix["sb_id"], choix["nom"], choix["clubs"])}
+    sb_id = st.selectbox("Joueur (selon les filtres, par rang)", list(noms), format_func=noms.get)
+    j = df[df["sb_id"] == sb_id].iloc[0]
+
+    st.subheader(j["nom"])
+    etiquettes = [f"{j['age_revolu']} ans", j["poste"], r.texte_clubs(j["clubs"]), f"{j['minutes']:.0f} minutes"]
+    st.markdown(" · ".join(etiquettes))
+    if j["sous_evalue"]:
+        st.markdown(":blue-badge[À examiner]" + (
+            " :gray-badge[Confirmé sans l'effet équipe]" if j["confirme_sans_equipe"] else ""))
+
+    c1, c2, c3 = st.columns(3)
+    c1.metric("Valeur 2016", millions(j["valeur_reelle_eur"]))
+    c1.caption(f"Date de cette valeur : {j['date_valeur']:%d/%m/%Y}")
+    c2.metric("Valeur estimée (fourchette)", f"{nombre(j['estimee_basse_eur'] / 1e6)} à {millions(j['estimee_haute_eur'])}")
+    c2.caption(f"Estimation centrale : {millions(j['valeur_estimee_eur'])}")
+    c3.metric("Rang de l'écart", f"{j['rang']} / {len(df)}")
+    c3.caption(f"Estimée / réelle : × {nombre(np.exp(j['ecart_log']), 2)}")
+
+    gauche, droite = st.columns(2)
+    p, n = r.percentiles(df, j)
+    with gauche:
+        st.markdown(f"**Statistiques par 90 minutes, face aux {n} joueurs du même poste**")
+        st.plotly_chart(graphique_percentiles(p), width="stretch")
+    with droite:
+        st.markdown("**Valeur marchande jusqu'au 30/06/2016**")
+        st.plotly_chart(graphique_valeurs(j["historique"]), width="stretch")
+    with st.expander("Voir les chiffres"):
+        st.dataframe(p.round(2), hide_index=True, width="stretch")
+        st.caption("PageRank et intermédiarité mesurent la place du joueur dans le réseau de passes de son équipe. "
+                   "Un percentile décrit un volume de jeu, pas une qualité.")
+
+    compatibles(j, clubs, styles, liens)
+
+    with st.expander("Vérification a posteriori (inconnue d'un recruteur en juin 2016)", expanded=False):
+        a = j["a_posteriori"]
+        c1, c2 = st.columns(2)
+        for col, titre, v, d in ((c1, "Été 2016", a["valeur_ete2016_eur"], a["date_ete2016"]),
+                                 (c2, "Juin 2018", a["valeur_2018_eur"], a["date_2018"])):
+            col.metric(titre, "Inconnue" if v is None else millions(v))
+            col.caption("Aucune valeur connue sur la période." if v is None else f"Date de cette valeur : {d:%d/%m/%Y}")
+        st.caption("Ces valeurs n'ont servi ni au modèle ni au classement.")
+
+
+def bloc_fiabilite(df, f):
+    st.subheader("Fiabilité du modèle")
+    if f is None:
+        st.info("Résultats absents : lancer `python -m lot4.model` puis `python -m lot4.evaluate`.")
+        return
+    m, b, e = f["modeles"][f["final"]], f["controle"]["B"], f["controle"]["sans_mise_a_jour_ete"]
+    c1, c2, c3 = st.columns(3)
+    c1.metric("R² (log de la valeur)", nombre(m["r2"], 2))
+    c1.caption(f"Âge et poste seuls : {nombre(f['modeles']['M0']['r2'], 2)}")
+    c2.metric("MAE (log de la valeur)", nombre(m["mae"], 2))
+    c2.caption(f"Soit une erreur d'un facteur {nombre(np.exp(m['mae']))} environ")
+    c3.metric("Lien avec l'évolution jusqu'en 2018", nombre(b["spearman"][0], 2))
+    c3.caption(f"Spearman, contrôle B : {intervalle(b['spearman'])}, {b['joueurs']} joueurs")
+    anciennes = (df["date_valeur"] < "2016-05-01").mean()
+    a_examiner = df["sous_evalue"].sum()
+    st.markdown(
+        f"**Comment lire ces chiffres.** Modèle : {f['final']}, {f['joueurs']} joueurs, mesures hors échantillon. "
+        "Le modèle estime bien le niveau des valeurs de 2016, mais ses écarts n'annoncent que faiblement la suite : "
+        "0 voudrait dire aucun lien, 1 un lien parfait.\n\n"
+        "**Limites**\n"
+        f"- **Valeurs anciennes** : {anciennes * 100:.0f} % des valeurs 2016 datent d'avant le 1er mai. Une partie de l'écart vient "
+        f"de ce retard. Chez les {e['joueurs']} joueurs dont la valeur n'a pas changé à l'été 2016, le signal n'est plus "
+        f"détecté : {intervalle(e['spearman'])}.\n"
+        f"- **Dépendance à l'équipe** : le modèle utilise les points par match du club. Sans cette information, "
+        f"{df['confirme_sans_equipe'].sum()} des {a_examiner} joueurs à examiner le restent.\n"
+        "- **Une seule saison** : ni les saisons passées, ni les blessures, ni le contrat ne sont pris en compte.\n"
+        "- **Valeur n'est pas prix** : Transfermarkt publie des estimations, pas des montants de vente. "
+        "Les gardiens et les joueurs à moins de 900 minutes sont absents.")
+
+
+def main():
+    st.title("🎯 Recrutement — joueurs à examiner")
+    st.caption("Lot 4 · MongoDB (`player_value`, `team_style`) et Neo4j (`PLAYED_FOR`) · Situation au 30 juin 2016")
+    try:
+        df, clubs, styles, liens = lire_donnees()
+    except PyMongoError:
+        st.error("MongoDB ne répond pas. Pour le démarrer : `docker compose up -d mongodb`, puis recharger la page.")
+        return
+    if df.empty:
+        st.warning("Le classement est absent ou ancien. Lancer d'abord : `python -m lot4.model`")
+        return
+
+    f = r.fiabilite()
+    signal = f" (corrélation de {nombre(f['controle']['B']['spearman'][0], 2)} avec l'évolution jusqu'en 2018)" if f else ""
+    st.info(f"**Une liste à examiner, pas une liste d'achats.** L'écart entre valeur estimée et valeur réelle est un signal "
+            f"faible{signal}. Certaines valeurs 2016 datent de plusieurs mois : leur date est affichée.")
+
+    choix = filtres(df)
+    onglets = st.tabs(["Classement", "Fiche joueur", "Fiabilité"])
+    with onglets[2]:
+        bloc_fiabilite(df, f)
+    if choix.empty:
+        for o in onglets[:2]:
+            o.info("Aucun joueur ne correspond à ces filtres. Essaie d'élargir l'âge ou la valeur maximale.")
+    else:
+        with onglets[0]:
+            classement(choix, len(df))
+        with onglets[1]:
+            fiche(df, choix, clubs, styles, liens)
+
+
+main()
+st.markdown("---")
+st.caption(SOURCES)
