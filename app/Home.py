@@ -73,5 +73,14 @@ with st.container(border=True):
     if st.button("Ouvrir la page Style de jeu", type="primary", use_container_width=True):
         st.switch_page("pages/style_de_jeu.py")
 
+with st.container(border=True):
+    st.markdown("### 🎯 Lot 4 — Valeur & Recrutement")
+    st.write(
+        "Joueurs à examiner : valeur réelle et valeur estimée en juin 2016, "
+        "fiche joueur, clubs compatibles et fiabilité du modèle."
+    )
+    if st.button("Ouvrir la page Recrutement", type="primary", use_container_width=True):
+        st.switch_page("pages/recrutement.py")
+
 st.markdown("---")
 st.caption("Données événementielles : StatsBomb Open Data (Hudl) · Données marchandes : Transfermarkt")
