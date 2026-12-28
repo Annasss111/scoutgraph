@@ -60,6 +60,8 @@ services:
     volumes:
       - ./app:/app/app
       - ./lot3:/app/lot3
+      - ./lot4:/app/lot4
+      - ./docs:/app/docs
       - ./scripts:/app/scripts
       - statsbomb_cache:/data/statsbomb
 
