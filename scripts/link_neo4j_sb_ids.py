@@ -46,7 +46,8 @@ def main() -> None:
     pairs = [
         {"tm_id": int(d["tm_id"]), "sb_id": int(d["sb_id"])}
         for d in db.player_map.find(
-            {"status": "matched", "tm_id": {"$ne": None}, "sb_id": {"$ne": None}},
+            # 0 minute = joueur jamais entre en jeu : correspondances peu fiables
+            {"status": "matched", "tm_id": {"$ne": None}, "sb_id": {"$ne": None}, "minutes_sb": {"$gt": 0}},
             {"_id": 0, "tm_id": 1, "sb_id": 1},
         )
     ]
