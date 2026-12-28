@@ -4,7 +4,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from lot4 import dataset, model
+from lot4 import dataset, evaluate, model
 from lot4.corrections import dates_naissance, lire
 
 
@@ -88,3 +88,23 @@ def test_ecart_positif_si_sous_evalue():
     res = model.ajouter_ecarts(df, {"M0": p, "M1 Ridge": p}, "M1 Ridge")
     assert res["ecart"][0] == pytest.approx(np.log(10)) and res["rang"][0] == 1
     assert res["sous_evalue"].tolist() == [True, False, False, False, False]
+
+
+def test_controle_signal_et_absence_de_signal():
+    rng = np.random.default_rng(1)
+    ecart, bruit = rng.normal(size=400), rng.normal(size=400)
+    sous = ecart >= np.quantile(ecart, 0.8)
+    r = evaluate.controle(ecart + bruit, ecart, sous, bruit * 0 + rng.normal(size=400), sous)
+    assert r["rho_final"][1] > 0.5 and r["diff_final"][1] > 0
+    assert r["rho_m0"][1] < 0 < r["rho_m0"][2]
+
+
+def test_regression_retrouve_le_coefficient():
+    rng = np.random.default_rng(2)
+    n = 2000
+    d = pd.DataFrame({"ecart": rng.normal(size=n), "age": rng.uniform(18, 35, n),
+                      "v": np.exp(rng.normal(size=n)), "poste": rng.choice(["a", "b"], n),
+                      "championnat": rng.choice(["x", "y"], n)})
+    d["evo"] = 0.3 * d["ecart"] - 0.2 * np.log(d["v"]) - 0.1 * d["age"] + rng.normal(size=n) * 0.1
+    r = evaluate.regression(d, "evo", "ecart", "v")
+    assert r["ecart"][0] == pytest.approx(0.3, abs=0.02) and r["depart"][0] == pytest.approx(-0.2, abs=0.02)
