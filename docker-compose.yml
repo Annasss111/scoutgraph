@@ -1,0 +1,65 @@
+services:
+  mongodb:
+    image: mongo:8.2
+    container_name: scoutgraph-mongodb
+    restart: unless-stopped
+    ports:
+      - "27017:27017"
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo_data:/data/db
+    healthcheck:
+      test: >
+        mongosh --quiet --eval "
+        try { rs.status().ok }
+        catch (e) { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'localhost:27017' }] }).ok }
+        "
+      interval: 10s
+      timeout: 10s
+      retries: 5
+      start_period: 10s
+
+  etl:
+    build: .
+    container_name: scoutgraph-etl
+    restart: "no"
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/?directConnection=true
+      MONGO_DB: scoutgraph
+      STATSBOMB_DATA_DIR: /data/statsbomb
+      SB_LEAGUE: "La Liga"
+    volumes:
+      - ./scripts:/app/scripts
+      - statsbomb_cache:/data/statsbomb
+    command: ["python", "scripts/run_lot1_pipeline.py"]
+
+  app:
+    build: .
+    container_name: scoutgraph-app
+    restart: unless-stopped
+    depends_on:
+      mongodb:
+        condition: service_healthy
+    ports:
+      - "8501:8501"
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      MONGO_URI: mongodb://mongodb:27017/?directConnection=true
+      MONGO_DB: scoutgraph
+      STATSBOMB_DATA_DIR: /data/statsbomb
+    volumes:
+      - ./app:/app/app
+      - ./scripts:/app/scripts
+      - statsbomb_cache:/data/statsbomb
+
+volumes:
+  mongo_data:
+  statsbomb_cache:

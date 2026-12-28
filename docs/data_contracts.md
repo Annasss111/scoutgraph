@@ -31,28 +31,56 @@ Relie chaque joueur StatsBomb à son identifiant Transfermarkt sur une saison do
 
 ## 2. `player_season` (Salma → Ghaith / Sahar / Anas)
 
-*À figer avec Salma, Sahar et Anas (champs de performance saison par joueur, clé `(sb_id, club_sb_id, season)`).*
+Statistiques saison 2015/2016 par joueur et par club (clé unique `(sb_id, club_sb_id, season)`).
 
 | Champ | Type | Description |
 | :--- | :--- | :--- |
 | `sb_id` | `int` | Identifiant joueur StatsBomb |
+| `sb_name` | `str` | Nom complet StatsBomb |
+| `player_nickname` | `str \| null` | Surnom StatsBomb (utile pour le rapprochement) |
+| `country` | `str \| null` | Nationalité StatsBomb |
 | `club_sb_id` | `int` | Identifiant club StatsBomb |
-| `season` | `str` | Saison (ex. `"2015/2016"`) |
-| `...` | `...` | *À compléter avec Salma* |
+| `club_name` | `str` | Nom du club |
+| `competition_id` | `int` | Identifiant compétition StatsBomb |
+| `competition` | `str` | Nom du championnat (`La Liga`, `Premier League`, `Serie A`, `Ligue 1`) |
+| `season` | `str` | Saison (`"2015/2016"`) |
+| `minutes_sb` | `float` | Minutes jouées calculées depuis `lineups` et `events` |
+| `position` | `str \| null` | Poste principal (poste avec le plus de minutes) |
+| `matches_played` | `int` | Nombre de matchs joués |
+| `goals`, `assists`, `shots`, `xg` | `int / float` | Totaux bruts sur la saison |
+| `passes_attempted`, `passes_completed`, `pass_accuracy_pct`, `key_passes`, `tackles_won`, `interceptions`, `dribbles_completed` | `int / float` | Totaux bruts passes et actions |
+| `goals_per90`, `assists_per90`, `shots_per90`, `xg_per90`, `passes_per90`, `key_passes_per90`, `tackles_per90`, `interceptions_per90`, `dribbles_per90` | `float` | Statistiques normalisées par 90 minutes |
 
 ---
 
 ## 3. `pass_edges` (Salma → Sahar)
 
-*À figer avec Salma et Sahar (arêtes de passes agrégées pour le graphe Neo4j).*
+Arêtes de passes réussies agrégées (clé unique `(from_sb_id, to_sb_id, club_sb_id, season)`).
 
 | Champ | Type | Description |
 | :--- | :--- | :--- |
-| `from_sb_id` | `int` | Passeur (à confirmer avec Salma/Sahar) |
-| `to_sb_id` | `int` | Receveur (à confirmer avec Salma/Sahar) |
-| `...` | `...` | *À compléter avec Salma et Sahar* |
+| `from_sb_id` | `int` | Identifiant StatsBomb du passeur |
+| `from_sb_name` | `str` | Nom du passeur |
+| `to_sb_id` | `int` | Identifiant StatsBomb du receveur |
+| `to_sb_name` | `str` | Nom du receveur |
+| `club_sb_id` | `int` | Identifiant club StatsBomb |
+| `club_name` | `str` | Nom du club |
+| `competition_id` | `int` | Identifiant compétition StatsBomb |
+| `competition` | `str` | Nom du championnat |
+| `season` | `str` | Saison (`"2015/2016"`) |
+| `passes_count` | `int` | Nombre de passes réussies entre le passeur et le receveur |
 
 ---
+
+## 3 bis. `matches`, `lineups`, `events`, `league_summary` (Salma)
+
+- **`matches`** *(clé `match_id`)* : `match_id`, `match_date`, `competition_id`, `competition`, `season`, `home_team_id`, `home_team_name`, `away_team_id`, `away_team_name`, `home_score`, `away_score`, `home_team`, `away_team`.  
+  *(Note pour `scripts/match_clubs_games.py` : utiliser `--matchs-coll matches`).*
+- **`lineups`** *(clé `(match_id, team_id)`)* : `match_id`, `competition_id`, `season`, `team_id`, `team_name`, `lineup: [{player_id, player_name, player_nickname, jersey_number, country, positions, cards}]`.
+- **`events`** *(clé `event_id`)* : événements StatsBomb bruts enrichis avec `event_id`, `match_id`, `competition_id`, `season`.
+- **`league_summary`** : synthèse par championnat et poste générée via `$group` + `$out`.
+---
+
 
 ## 4. Collections Transfermarkt (`tm_*`, gérées par Ghaith)
 
