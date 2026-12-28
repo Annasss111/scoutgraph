@@ -159,7 +159,7 @@ def main() -> None:
     c3.metric("Total minutes (filtre)", f"{int(filtered['minutes_sb'].sum()):,}" if not filtered.empty else "0")
     if not filtered.empty:
         top_row = filtered.iloc[0]
-        top_name = top_row.get("player_nickname") or top_row["sb_name"]
+        top_name = top_row["player_nickname"] if pd.notna(top_row["player_nickname"]) else top_row["sb_name"]
         c4.metric(f"Leader ({metric_label})", f"{top_name}", f"{top_row[metric_col]:.2f}")
     else:
         c4.metric(f"Leader ({metric_label})", "—")
