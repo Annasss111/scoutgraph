@@ -118,3 +118,43 @@ le poste seulement si, dans B, l'intervalle de la différence de Spearman avec M
   choisi d'après l'été 2016, donc après la date de l'estimation.
 - Fourchette affichée dans l'application : valeur estimée multipliée par les percentiles 10 et 90 des erreurs hors
   échantillon (valeur réelle / valeur estimée) de tous les joueurs.
+
+## Profils similaires (phase 4) : règles écrites le 29/12/2026, avant tout calcul de similarité
+
+Déjà connu à cette date : effectifs par poste et minutes des joueurs. Aucun voisin n'a été calculé.
+
+**Profil.** Les 1 255 joueurs du modèle, 12 mesures : buts et xG hors penalty, passes décisives, tirs, passes clés,
+passes réussies, tacles réussis, interceptions, dribbles réussis (par 90 minutes), précision des passes, PageRank et
+intermédiarité relatifs à l'équipe. Chaque mesure est centrée et réduite avec la moyenne et l'écart-type du poste.
+Poids égaux. Absents du vecteur : valeur, âge, minutes, championnat, équipe. Similarité : cosinus, entre joueurs du même poste.
+Score affiché : (1 + cosinus) / 2, celui de `$vectorSearch` ; cette formule est vérifiée sur les résultats.
+
+**Exactitude.** `$vectorSearch` approché avec `numCandidates` = 200 et `limit` = 10, face au cosinus exact calculé avec numpy.
+Pour chacun des 1 255 joueurs, part des vrais voisins retrouvés : communs / min(10, nombre de candidats).
+Un joueur sans candidat est compté à part. Trois cas :
+- sans filtre : même poste seulement ;
+- moins cher : et valeur 2016 au plus égale à la moitié de celle du joueur, et 30 ans au plus ;
+- moins cher et même championnat que son club principal.
+
+**Temps.** Médiane par requête, mesurée depuis Python sur la même machine, après 50 requêtes de chauffe, filtres compris.
+À titre d'information, même mesure avec `exact: true` dans `$vectorSearch`.
+Le calcul exact « suffit » si sa médiane est sous 50 ms, seuil imperceptible dans une page web.
+
+**Stabilité.**
+- Matchs réellement joués par le joueur, tous clubs confondus, triés par date ; première moitié = n // 2 premiers matchs.
+- Joueurs gardés : au moins 450 minutes dans chaque moitié. Poste : celui de la saison.
+- Mesures recalculées sur chaque moitié à partir des événements. PageRank et intermédiarité recalculés par le même
+  algorithme sur le réseau de l'équipe limité aux matchs de cette moitié, puis divisés par la moyenne de l'équipe.
+- Les deux moitiés sont réduites avec les moyennes et écarts-types de la saison, comme dans l'application.
+- Recherche : premier profil du joueur, parmi les seconds profils de tous les joueurs gardés du même poste, lui compris.
+- Mesure principale : part des joueurs dont le second profil est dans les 10 premiers. Hasard : moyenne de min(10, n) / n, où n est
+  l'effectif gardé du poste. Intervalle à 95 % : bootstrap sur les joueurs, 2 000 tirages, graine 42, pour la part et pour
+  son rapport au hasard. Mesures secondaires : part au premier rang, détail par poste, même calcul sans les deux scores de graphe.
+- Lecture : le profil est dit plus stable que le hasard si tout l'intervalle du rapport est au-dessus de 1.
+- Limite connue d'avance : un joueur garde son équipe entre les deux moitiés. Une partie de la stabilité peut venir du
+  style de l'équipe, pas du joueur.
+
+**Cinq exemples, choisis par le responsable du lot avant les résultats** : Mesut Özil, Riyad Mahrez, N'Golo Kanté, Dani Alves,
+Robert Huth. Sans filtre, 10 voisins chacun, tous publiés, y compris les mauvais. Attentes : Özil, des créateurs
+(passes clés, passes décisives) ; Mahrez, des ailiers dribbleurs et buteurs ; Kanté, des récupérateurs (tacles, interceptions) ;
+Alves, des latéraux offensifs très impliqués dans le jeu ; Huth, des défenseurs qui passent peu.
