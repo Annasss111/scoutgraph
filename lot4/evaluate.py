@@ -38,10 +38,11 @@ def controle(evolution, ecart, sous, ecart_ref, sous_ref, graine=42):
             **{k: (v, *ic(tirages[k])) for k, v in mesures(np.arange(n)).items()}}
 
 
-def regression(df, evolution, ecart, depart):
+def regression(df, evolution, ecart, depart, controles=()):
     """Coefficient de l'écart (moindres carrés, IC robuste HC3), à âge, poste, championnat et prix de départ égaux."""
     x = pd.concat([pd.DataFrame({"constante": 1.0, "ecart": df[ecart], "age": df["age"] - df["age"].mean(),
                                  "age2": (df["age"] - df["age"].mean()) ** 2, "depart": np.log(df[depart])}),
+                   np.log(df[list(controles)]).add_prefix("log_"),
                    pd.get_dummies(df[["poste", "championnat"]], drop_first=True, dtype=float)], axis=1)
     m, y = x.to_numpy(dtype=float), df[evolution].to_numpy(dtype=float)
     inv = np.linalg.inv(m.T @ m)
@@ -119,8 +120,7 @@ def figures(df, a, b):
                linewidths=0.6)
     lim = [0.08, 150]
     ax.plot(lim, lim, color=GRIS, lw=1.5, ls=(0, (6, 4)))
-    ax.annotate("estimation = valeur réelle", (22, 26), rotation=45, color=GRIS, fontsize=9, ha="center",
-                rotation_mode="anchor")
+    ax.annotate("tirets : estimation = valeur réelle", (0.2, 0.085), color=GRIS, fontsize=9)
     ax.set(xscale="log", yscale="log", xlim=lim, ylim=lim, xlabel="Valeur réelle 2016 (M€)",
            ylabel="Valeur estimée hors échantillon (M€)", title="Valeur estimée et valeur réelle")
     for axe in (ax.xaxis, ax.yaxis):
@@ -144,7 +144,8 @@ def figures(df, a, b):
         ax.grid(axis="y", color=GRILLE, lw=0.8)
         ax.set_axisbelow(True)
     axes[0].set_ylabel("Évolution médiane jusqu'en juin 2018 (%)")
-    axes[0].legend(frameon=False, loc="upper left")
+    fig.legend(*axes[0].get_legend_handles_labels(), frameon=False, ncol=2, loc="upper center",
+               bbox_to_anchor=(0.5, -0.06))
     fig.savefig(RESULTATS / "evolution_par_ecart.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -162,7 +163,7 @@ def figures(df, a, b):
     ax.set(xlabel="Corrélation de Spearman (IC à 95 %)", title="Écart de 2016 et évolution jusqu'en 2018")
     ax.grid(axis="x", color=GRILLE, lw=0.8)
     ax.set_axisbelow(True)
-    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.01, 1))
+    ax.legend(frameon=False, loc="upper left", bbox_to_anchor=(1.08, 1))
     fig.savefig(RESULTATS / "spearman.png", bbox_inches="tight")
     plt.close(fig)
 
@@ -193,6 +194,17 @@ def main():
     texte += t
     b, t = analyser(df, "evo_B", "valeur_ete2016", "B : depuis l'été 2016 (contrôle principal)")
     texte += t
+
+    d = df[df["evo_B"].notna()]
+    compl = regression(d, "evo_B", "ecart", "valeur_ete2016", ["valeur_2016"])["ecart"]
+    sans_maj = d[d["valeur_ete2016"] == d["valeur_2016"]]
+    r = controle(sans_maj["evo_B"], sans_maj["ecart"], sans_maj["sous_evalue"], sans_maj["ecart_m0"],
+                 sans_maj["sous_evalue_m0"])
+    texte += ["### Complément exploratoire (décidé après lecture des résultats)", "",
+              "Régression B avec aussi log(valeur 2016) en contrôle, coefficient de l'écart du modèle final : "
+              f"**{f(compl)}**", "",
+              f"Joueurs dont la valeur n'a pas changé à l'été ({r['n']}) : Spearman du modèle final "
+              f"{f(r['rho_final'])}, M0 {f(r['rho_m0'])}.", ""]
 
     texte += ["## Sensibilité : valeurs de 180 jours au plus", ""]
     d = base[[(JUIN_2016 - x).days <= 180 for x in base["date_2016"]]].reset_index(drop=True)

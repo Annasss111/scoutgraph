@@ -92,4 +92,14 @@ le poste seulement si, dans B, l'intervalle de la différence de Spearman avec M
 
 ## Changements
 
-Aucun.
+**28/12/2026 (23 h 57), après lecture des résultats 2018 : ajout exploratoire, aucune analyse prévue n'est modifiée.**
+
+- Constat : dans la régression B, l'écart de M0 a lui aussi un coefficient positif. À valeur d'été égale, un écart
+  élevé indique aussi une valeur 2016 plus basse, donc un joueur déjà réévalué à l'été. Le coefficient mélange donc
+  l'apport du modèle et l'élan de l'été. Dans la régression A, l'écart de M0 est presque une combinaison des
+  variables de contrôle : son coefficient n'est pas interprétable.
+- Ajout : même régression B avec log(valeur 2016) comme contrôle supplémentaire. Le coefficient de l'écart mesure
+  alors seulement l'effet de la valeur estimée, à valeurs 2016 et été 2016 égales. Il n'est calculé que pour le
+  modèle final.
+- Ajout : Spearman de B parmi les seuls joueurs dont la valeur n'a pas changé à l'été, où cet élan est absent.
+- Conséquence : ce résultat est présenté comme exploratoire, car il a été décidé après avoir vu les données.

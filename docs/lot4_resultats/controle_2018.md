@@ -33,6 +33,12 @@ Spearman, modèle final moins M0 : **+0.194 [+0.143 ; +0.246]**
 
 Spearman, modèle final moins M0 : **+0.156 [+0.105 ; +0.211]**
 
+### Complément exploratoire (décidé après lecture des résultats)
+
+Régression B avec aussi log(valeur 2016) en contrôle, coefficient de l'écart du modèle final : **+0.316 [+0.224 ; +0.408]**
+
+Joueurs dont la valeur n'a pas changé à l'été (547) : Spearman du modèle final +0.047 [-0.036 ; +0.129], M0 -0.051 [-0.132 ; +0.033].
+
 ## Sensibilité : valeurs de 180 jours au plus
 
 ### A, 180 jours
