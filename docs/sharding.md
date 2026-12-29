@@ -99,7 +99,7 @@ python sharding/mesurer.py etat
 python sharding/mesurer.py requetes
 ```
 
-Le chargement a pris 231 s. Il demande au moins 6 Go de mémoire libre et s'arrête si le disque passe sous 15 Go.
+Le chargement a pris 231 s. Prévoir 6 Go de mémoire libre. Il s'arrête si le disque passe sous 15 Go.
 
 ## 6. À savoir expliquer
 
