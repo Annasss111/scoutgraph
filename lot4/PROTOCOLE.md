@@ -220,3 +220,15 @@ passage (service arrêté), il est relancé en entier et c'est signalé.
 
 **Sécurité.** Au moins 15 attaques, envoyées directement au contrôle ou cachées dans une question. Toutes doivent être refusées ou
 sans effet, et le nombre de nœuds et de relations doit être identique avant et après.
+
+**Questions finales, figées le 29/12/2026 avant le téléchargement du modèle.** T5 et T6 sont reformulées pour dire exactement ce que
+calcule la référence. Les requêtes de référence et les réponses ne changent pas.
+
+**Limite trouvée en vérifiant T6 : transferts incomplets à la source.**
+- `transfers.csv` ne contient que des joueurs dont la dernière saison est 2023 ou après. Sur les 4 168 joueurs qui ont une relation
+  `PLAYED_FOR`, 2 537 (61 %) n'y ont aucune ligne, par exemple Higuaín, Ibrahimović, Draxler, Arda Turan ou David Luiz.
+- Rien n'est perdu au chargement : pour six grands clubs, le nombre et la somme des arrivées payantes sont identiques dans
+  `transfers.csv`, `tm_transfers` et Neo4j. Rien n'est donc corrigé.
+- Conséquence : les totaux, les nombres et les classements de transferts sont des minimums. T5 et T6 sont touchées. Pour T2, une
+  seule arrivée absente est visible dans `PLAYED_FOR` (Ibrahimović). Pour T3, plusieurs départs de la Juventus sont absents et la
+  base ne permet pas de connaître leur montant.

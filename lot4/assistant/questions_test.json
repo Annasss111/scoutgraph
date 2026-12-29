@@ -41,9 +41,9 @@
   "cypher": "MATCH (p:Player)<-[:OF]-(t:Transfer)-[:FROM]->(:Club {club_tm_id: 506}) WHERE t.transfer_fee > 35000000 RETURN p.name AS joueur, t.transfer_fee AS montant"},
  {"id": "T4", "categorie": "transferts", "question": "De quel club venait Paul Pogba quand il a rejoint Manchester United, et pour quel montant ?", "ordre": false,
   "cypher": "MATCH (:Player {tm_id: 122153})<-[:OF]-(t:Transfer)-[:TO]->(:Club {club_tm_id: 985}), (t)-[:FROM]->(c:Club) RETURN c.name AS club, t.transfer_fee AS montant"},
- {"id": "T5", "categorie": "transferts", "question": "Combien de transferts payants ont eu lieu d'un club de Ligue 1 vers un club de Premier League pendant l'année 2016 ?", "ordre": false,
+ {"id": "T5", "categorie": "transferts", "question": "Combien de transferts payants y a-t-il eu pendant l'année civile 2016, d'un club rattaché à la Ligue 1 dans la base vers un club rattaché à la Premier League dans la base ?", "ordre": false,
   "cypher": "MATCH (:Competition {competition_id: 'FR1'})<-[:IN_COMPETITION]-(:Club)<-[:FROM]-(t:Transfer)-[:TO]->(:Club)-[:IN_COMPETITION]->(:Competition {competition_id: 'GB1'}) WHERE t.date >= '2016-01-01' AND t.date <= '2016-12-31' AND t.transfer_fee > 0 RETURN count(t) AS transferts"},
- {"id": "T6", "categorie": "transferts", "question": "Quels sont les 3 clubs qui ont dépensé le plus en transferts au total, avec le montant, du premier au troisième ?", "ordre": true,
+ {"id": "T6", "categorie": "transferts", "question": "D'après les transferts enregistrés dans la base, quels sont les 3 clubs qui ont dépensé le plus en transferts au total, avec le montant, du premier au troisième ?", "ordre": true,
   "cypher": "MATCH (t:Transfer)-[:TO]->(c:Club) WITH c, sum(t.transfer_fee) AS montant RETURN c.name AS club, montant ORDER BY montant DESC LIMIT 3"},
 
  {"id": "C1", "categorie": "coéquipiers ou chemins", "question": "Combien de coéquipiers différents Riyad Mahrez a-t-il eus ?", "ordre": false,

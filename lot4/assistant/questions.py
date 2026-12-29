@@ -32,7 +32,9 @@ def texte(v):
 
 def main():
     lignes = ["# Assistant : questions et réponses de référence", "",
-              "Requêtes écrites à la main avant tout lancement du modèle. Règles de réussite : `lot4/PROTOCOLE.md`.", ""]
+              "Requêtes écrites à la main avant tout lancement du modèle. Règles de réussite : `lot4/PROTOCOLE.md`.", "",
+              "Les références sur les transferts valent pour les transferts enregistrés dans la base. La source n'a aucun transfert "
+              "pour 61 % des joueurs, ceux qui ont arrêté avant 2023 : voir le protocole.", ""]
     with neo4j_driver() as driver, driver.session(default_access_mode="READ") as session:
         for nom, titre in (("test", "30 questions de test (jamais utilisées pour régler le prompt)"),
                            ("mise_au_point", "12 questions de mise au point")):

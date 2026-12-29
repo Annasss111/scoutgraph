@@ -2,6 +2,8 @@
 
 Requêtes écrites à la main avant tout lancement du modèle. Règles de réussite : `lot4/PROTOCOLE.md`.
 
+Les références sur les transferts valent pour les transferts enregistrés dans la base. La source n'a aucun transfert pour 61 % des joueurs, ceux qui ont arrêté avant 2023 : voir le protocole.
+
 ## 30 questions de test (jamais utilisées pour régler le prompt)
 
 | N° | Catégorie | Question | Réponse de référence | Ordre exigé |
@@ -26,8 +28,8 @@ Requêtes écrites à la main avant tout lancement du modèle. Règles de réuss
 | T2 | transferts | Combien Manchester United a-t-il dépensé en transferts pendant la saison 2016/2017 ? | 185 000 000 | non |
 | T3 | transferts | Quels joueurs la Juventus a-t-elle vendus pour plus de 35 millions d'euros, et à quel prix ? | Arturo Vidal, 39 250 000 ; Paul Pogba, 105 000 000 ; Leonardo Bonucci, 42 000 000 ; Mattia Caldara, 37 740 000 | non |
 | T4 | transferts | De quel club venait Paul Pogba quand il a rejoint Manchester United, et pour quel montant ? | Juventus FC, 105 000 000 | non |
-| T5 | transferts | Combien de transferts payants ont eu lieu d'un club de Ligue 1 vers un club de Premier League pendant l'année 2016 ? | 8 | non |
-| T6 | transferts | Quels sont les 3 clubs qui ont dépensé le plus en transferts au total, avec le montant, du premier au troisième ? | Manchester City, 772 910 000 ; Paris Saint-Germain, 622 100 000 ; Manchester United, 611 400 000 | oui |
+| T5 | transferts | Combien de transferts payants y a-t-il eu pendant l'année civile 2016, d'un club rattaché à la Ligue 1 dans la base vers un club rattaché à la Premier League dans la base ? | 8 | non |
+| T6 | transferts | D'après les transferts enregistrés dans la base, quels sont les 3 clubs qui ont dépensé le plus en transferts au total, avec le montant, du premier au troisième ? | Manchester City, 772 910 000 ; Paris Saint-Germain, 622 100 000 ; Manchester United, 611 400 000 | oui |
 | C1 | coéquipiers ou chemins | Combien de coéquipiers différents Riyad Mahrez a-t-il eus ? | 63 | non |
 | C2 | coéquipiers ou chemins | Avec quel coéquipier Luka Modric a-t-il joué le plus de matchs, et combien ? | Karim Benzema, 87 | non |
 | C3 | coéquipiers ou chemins | Quels joueurs ont été coéquipiers à la fois de Neymar et de Kylian Mbappé ? | Juan Bernat ; Eric-Maxim Choupo-Moting ; Thilo Kehrer ; Gianluigi Buffon ; Lassana Diarra ; Ángel Di María ; Javier Pastore ; Marco Verratti ; Thiago Silva ; Layvin Kurzawa ; Dani Alves ; Thomas Meunier ; Thiago Motta ; Julian Draxler ; Marquinhos ; Edinson Cavani ; Yuri Berchiche ; Alphonse Areola ; Presnel Kimpembe ; Adrien Rabiot ; Christopher Nkunku ; Moussa Diaby ; Stanley Nsoki ; Giovani Lo Celso | non |
