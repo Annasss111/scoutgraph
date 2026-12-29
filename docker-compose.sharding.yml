@@ -1,4 +1,5 @@
 # Cluster d'essai pour comparer deux clés de sharding (ET7). Séparé du projet : ses propres volumes, un seul port.
+# orphanCleanupDelaySecs=0 : efface tout de suite les copies laissées par un déplacement (1 heure par défaut), pour ne pas fausser les mesures.
 # Lancer :   docker compose -f docker-compose.sharding.yml up -d --wait
 # Effacer :  docker compose -f docker-compose.sharding.yml down -v   (n'efface que ce cluster)
 name: scoutgraph-sharding
@@ -23,7 +24,7 @@ services:
   shard1:
     <<: *mongod
     hostname: shard1
-    command: ["mongod", "--shardsvr", "--replSet", "shard1", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5", "--oplogSize", "990"]
+    command: ["mongod", "--shardsvr", "--replSet", "shard1", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5", "--oplogSize", "990", "--setParameter", "orphanCleanupDelaySecs=0"]
     mem_limit: 1200m
     volumes: ["shard1_data:/data/db"]
     healthcheck: *rs
@@ -31,7 +32,7 @@ services:
   shard2:
     <<: *mongod
     hostname: shard2
-    command: ["mongod", "--shardsvr", "--replSet", "shard2", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5", "--oplogSize", "990"]
+    command: ["mongod", "--shardsvr", "--replSet", "shard2", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5", "--oplogSize", "990", "--setParameter", "orphanCleanupDelaySecs=0"]
     mem_limit: 1200m
     volumes: ["shard2_data:/data/db"]
     healthcheck: *rs

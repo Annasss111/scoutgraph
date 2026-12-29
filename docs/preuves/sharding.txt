@@ -1,0 +1,83 @@
+Chargement : 5321459 événements dans chaque collection, 231 s index compris.
+
+### 1. Réglages par défaut, après chargement
+
+Chunk : 128 Mo ; rééquilibrage actif : full
+par_match : équilibrée selon MongoDB : True 
+   shard1 :   2661705 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      0 -> MaxKey()
+   shard2 :   2659754 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      MinKey() -> 0
+par_championnat : équilibrée selon MongoDB : True 
+   shard1 :   4007686 documents (75.3%),   436 Mo, 1035000 en attente d'effacement, 1 chunk(s)
+      7 -> MaxKey()
+   shard2 :   1313773 documents (24.7%),   143 Mo, 0 en attente d'effacement, 1 chunk(s)
+      MinKey() -> 7
+
+### 2. par_championnat avec un chunk de 64 Mo, après 90 s d'attente
+
+Chunk : 64 Mo pour par_championnat, 128 Mo sinon ; rééquilibrage actif : full
+par_match : équilibrée selon MongoDB : True 
+   shard1 :   2661705 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      0 -> MaxKey()
+   shard2 :   2659754 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      MinKey() -> 0
+par_championnat : équilibrée selon MongoDB : True 
+   shard1 :   4007686 documents (75.3%),   436 Mo, 1035000 en attente d'effacement, 3 chunk(s)
+      7 -> 11  jumbo
+      11 -> 12  jumbo
+      12 -> MaxKey()  jumbo
+   shard2 :   1313773 documents (24.7%),   143 Mo, 0 en attente d'effacement, 1 chunk(s)
+      MinKey() -> 7
+
+### 3. par_championnat réparti à la main : chunk de 256 Mo, puis un championnat déplacé
+
+Chunk : 256 Mo pour par_championnat, 128 Mo sinon ; rééquilibrage actif : full
+par_match : équilibrée selon MongoDB : True 
+   shard1 :   2661705 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      0 -> MaxKey()
+   shard2 :   2659754 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      MinKey() -> 0
+par_championnat : équilibrée selon MongoDB : True 
+   shard1 :   2653947 documents (49.9%),   289 Mo, 2388739 en attente d'effacement, 2 chunk(s)
+      7 -> 11
+      11 -> 12
+   shard2 :   2667512 documents (50.1%),   290 Mo, 0 en attente d'effacement, 2 chunk(s)
+      MinKey() -> 7
+      12 -> MaxKey()
+
+### 4. Même état, après effacement des copies laissées par les déplacements
+
+Chunk : 256 Mo pour par_championnat, 128 Mo sinon ; rééquilibrage actif : full
+par_match : équilibrée selon MongoDB : True 
+   shard1 :   2661705 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      0 -> MaxKey()
+   shard2 :   2659754 documents (50.0%),   289 Mo, 0 en attente d'effacement, 1 chunk(s)
+      MinKey() -> 0
+par_championnat : équilibrée selon MongoDB : True 
+   shard1 :   2653947 documents (49.9%),   289 Mo, 0 en attente d'effacement, 2 chunk(s)
+      7 -> 11
+      11 -> 12
+   shard2 :   2667512 documents (50.1%),   290 Mo, 0 en attente d'effacement, 2 chunk(s)
+      MinKey() -> 7
+      12 -> MaxKey()
+
+### 5. Requêtes dans l'état 4, premier passage
+
+Requête                 Collection        Shards interrogés      Documents lus  Temps médian       min - max
+Passes d'un match       par_match         1 (SINGLE_SHARD)                 980        9.6 ms     8.4 - 12.8
+Passes d'un match       par_championnat   2 (SHARD_MERGE)                  980       10.2 ms     8.9 - 13.7
+Tirs d'un championnat   par_match         2 (SHARD_MERGE)                 9538       58.0 ms    46.5 - 89.8
+Tirs d'un championnat   par_championnat   1 (SINGLE_SHARD)                9538       58.5 ms    50.0 - 115.7
+Passes d'un joueur      par_match         2 (SHARD_MERGE)                 1092       13.9 ms     8.6 - 25.4
+Passes d'un joueur      par_championnat   2 (SHARD_MERGE)                 1092       15.3 ms     9.8 - 60.6
+
+### 6. Requêtes dans l'état 4, second passage
+
+Requête                 Collection        Shards interrogés      Documents lus  Temps médian       min - max
+Passes d'un match       par_match         1 (SINGLE_SHARD)                 980       13.1 ms    11.6 - 15.1
+Passes d'un match       par_championnat   2 (SHARD_MERGE)                  980       14.0 ms    11.7 - 17.4
+Tirs d'un championnat   par_match         2 (SHARD_MERGE)                 9538       69.5 ms    47.5 - 107.8
+Tirs d'un championnat   par_championnat   1 (SINGLE_SHARD)                9538       69.6 ms    57.0 - 119.4
+Passes d'un joueur      par_match         2 (SHARD_MERGE)                 1092       13.8 ms     9.5 - 24.5
+Passes d'un joueur      par_championnat   2 (SHARD_MERGE)                 1092       14.7 ms    10.5 - 54.8
