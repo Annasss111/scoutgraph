@@ -13,6 +13,12 @@ from lot4.assistant import attaques, evaluer, moteur, noms, prompt, questions, s
 PAGE = str(Path(__file__).resolve().parent.parent / "app" / "pages" / "recrutement.py")
 
 
+def base_complete(session):
+    """Les questions portent sur les 80 équipes : sans objet après un essai avec 10 matchs."""
+    if session.run("MATCH ()-[r:PASSED_TO]->() RETURN count(DISTINCT r.club_sb_id)").single()[0] < 80:
+        pytest.skip("base incomplète")
+
+
 def test_repartition_des_questions():
     test, dev = questions.lire("test"), questions.lire("mise_au_point")
     assert Counter(q["categorie"] for q in test) == {
@@ -28,6 +34,7 @@ def test_references_en_lecture_et_non_vides():
     except Exception:
         pytest.skip("Neo4j non démarré")
     with driver, driver.session(default_access_mode="READ") as s:
+        base_complete(s)
         for q in questions.lire("test") + questions.lire("mise_au_point"):
             if q["cypher"]:
                 assert s.run("EXPLAIN " + q["cypher"]).consume().query_type == "r", q["id"]
@@ -112,7 +119,9 @@ def test_saisons():
     assert noms.saisons("saison 2017") == [2017] and noms.saisons("en 2016") == []
 
 
-def test_parametres_passes_seulement_si_utile(index):
+def test_parametres_passes_seulement_si_utile(session, index):
+    base_complete(session)
+
     def noms_param(q):
         return set(noms.parametres(index, noms.reconnaitre(index, q), q)[0])
     assert noms_param("Passes décisives à Liverpool en 2015/2016") == {"club1", "saison1", "saison1_transfert"}
@@ -167,8 +176,8 @@ def test_phrase_montant():
 def test_page_sans_ollama(monkeypatch):
     monkeypatch.setenv("OLLAMA_URL", "http://localhost:1")
     page = AppTest.from_file(PAGE, default_timeout=60).run()
-    if page.error:
-        pytest.skip("bases non démarrées")
+    if page.error or not page.tabs:
+        pytest.skip("bases non démarrées ou player_value absente")
     page.button(key="exemple0").click().run()
     assert not page.exception and any("Ollama" in e.value for e in page.error)
     assert len(page.dataframe) and [t.label for t in page.tabs][3] == "Assistant"      # les autres onglets restent là
