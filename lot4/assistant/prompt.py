@@ -1,7 +1,9 @@
 """Schéma lu dans la base, règles et exemples donnés au modèle."""
 import re
 
-VERSION = "v4"
+from lot4.assistant.noms import lexique
+
+VERSION = "v5"
 REFUS = "PAS_DANS_LA_BASE"
 
 REGLES = """Tu traduis une question en français en UNE requête Cypher pour Neo4j 5.
@@ -109,5 +111,5 @@ def demande(question, noms):
 def consigne(schema, question, noms):
     messages = [{"role": "system", "content": f"{REGLES}\n\nSchéma lu dans la base :\n{schema}"}]
     for q, n, c in EXEMPLES:
-        messages += [{"role": "user", "content": demande(q, n)}, {"role": "assistant", "content": c}]
+        messages += [{"role": "user", "content": demande(q, n + lexique(q, any(x.startswith("$club1 ") for x in n)))}, {"role": "assistant", "content": c}]
     return messages + [{"role": "user", "content": demande(question, noms)}]

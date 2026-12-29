@@ -232,3 +232,21 @@ calcule la référence. Les requêtes de référence et les réponses ne changen
 - Conséquence : les totaux, les nombres et les classements de transferts sont des minimums. T5 et T6 sont touchées. Pour T2, une
   seule arrivée absente est visible dans `PLAYED_FOR` (Ibrahimović). Pour T3, plusieurs départs de la Juventus sont absents et la
   base ne permet pas de connaître leur montant.
+
+**Mise au point terminée le 29/12/2026, avant le passage final.** Cinq versions, le maximum permis, sur les 12 questions :
+
+| Version | Changement | Score |
+|---|---|---|
+| v1 | schéma lu dans la base, règles, 7 exemples | 7 / 12 |
+| v2 | règles sur les relations inutiles et les comparaisons, 8e exemple | 7 / 12 |
+| v3 | identifiants de `PASSED_TO` donnés seulement pour une question sur les passes ; propriétés vérifiées | 8 / 12 |
+| v4 | lexique : mots de la question traduits vers le schéma par le code | 10 / 12 |
+| v5 | lexique aussi dans les exemples, paramètre du club cité | 11 / 12 |
+
+- Ce score est optimiste : le prompt a été réglé sur ces questions. Seul le passage final compte.
+- Après la v5, sans toucher au prompt : le premier mot d'une phrase n'est plus pris pour un nom inconnu. Contrôle refait : 11 / 12.
+- La seconde tentative, prévue pour une erreur de syntaxe, sert aussi quand la requête utilise une propriété absente ou un paramètre
+  non fourni. Si la seconde requête utilise encore une propriété absente, l'assistant répond que l'information n'est pas dans la base.
+- Aucune question de test n'a été envoyée au modèle ni à la reconnaissance des noms.
+- Limite : l'auteur du lexique connaissait les questions de test. Le lexique vient des erreurs de mise au point, mais ses mots
+  (buts, minutes, vendre, acheter…) servent aussi à des questions de test.

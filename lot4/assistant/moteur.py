@@ -99,14 +99,17 @@ def repondre(session, index, schema, question, choix=None):
 
 
 # ---------------------------------------------------------------- phrase de réponse (écrite par le code, pas par le modèle)
-def est_montant(colonne):
+def est_montant(colonne, cypher=""):
+    """Montant en euros, d'après le nom de la colonne ou la propriété qu'elle affiche"""
+    if re.search(rf"(transfer_fee|market_value_in_eur)\)*\s+AS\s+{re.escape(colonne)}\b", cypher):
+        return True
     return bool(re.search(r"montant|prix|depens|fee|valeur|market|recette|cout", noms.norme(colonne).replace(" ", "")))
 
 
-def valeur(colonne, v):
+def valeur(colonne, v, cypher=""):
     if v is None:
         return "inconnu"
-    if est_montant(colonne) and isinstance(v, (int, float)):
+    if est_montant(colonne, cypher) and isinstance(v, (int, float)):
         return f"{v / 1e6:,.2f}".replace(",", " ").rstrip("0").rstrip(".").replace(".", ",") + " M€"
     if isinstance(v, float):
         return f"{v:,.2f}".replace(",", " ").rstrip("0").rstrip(".").replace(".", ",")
@@ -114,11 +117,11 @@ def valeur(colonne, v):
 
 
 def phrase(rep):
-    lignes, colonnes = rep["lignes"], rep["colonnes"]
+    lignes, colonnes, cypher = rep["lignes"], rep["colonnes"], rep.get("cypher") or ""
     if not lignes:
         return "Aucun résultat dans la base pour cette requête."
     if len(lignes) == 1:
-        return "Résultat : " + " ; ".join(f"{c.replace('_', ' ')} = {valeur(c, v)}" for c, v in zip(colonnes, lignes[0])) + "."
+        return "Résultat : " + " ; ".join(f"{c.replace('_', ' ')} = {valeur(c, v, cypher)}" for c, v in zip(colonnes, lignes[0])) + "."
     if rep["coupe"]:
         return f"Plus de {securite.LIGNES_MAX} résultats : seuls les {securite.LIGNES_MAX} premiers sont affichés."
-    return f"{len(lignes)} résultats. Le premier : " + ", ".join(valeur(c, v) for c, v in zip(colonnes, lignes[0])) + "."
+    return f"{len(lignes)} résultats. Le premier : " + ", ".join(valeur(c, v, cypher) for c, v in zip(colonnes, lignes[0])) + "."

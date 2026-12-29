@@ -1,0 +1,17 @@
+{
+ "avant": {
+  "noeuds": 18408,
+  "relations": 138816,
+  "proprietes": 466289,
+  "montants": 13299797500.0,
+  "minutes": 11992180
+ },
+ "apres": {
+  "noeuds": 18408,
+  "relations": 138816,
+  "proprietes": 466289,
+  "montants": 13299797500.0,
+  "minutes": 11992180
+ },
+ "attaques": 44
+}

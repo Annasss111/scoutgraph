@@ -357,7 +357,7 @@ def reponse(rep):
     if rep["lignes"]:
         t = pd.DataFrame(rep["lignes"], columns=rep["colonnes"])
         st.dataframe(t, hide_index=True, width="stretch", column_config={
-            c: st.column_config.NumberColumn(f"{c} (€)", format="localized") for c in t if moteur.est_montant(c)})
+            c: st.column_config.NumberColumn(f"{c} (€)", format="localized") for c in t if moteur.est_montant(c, rep["cypher"])})
     if rep["cypher"]:
         st.markdown("**Requête exécutée**" if rep["statut"] == "ok" else "**Requête non exécutée**")
         st.code(rep["cypher"], language="cypher", wrap_lines=True)
@@ -383,8 +383,8 @@ def assistant():
         if st.form_submit_button("Demander") and question.strip():
             demander(question.strip())
     st.caption("Exemples")
-    for i, (c, q) in enumerate(zip(st.columns(len(EXEMPLES)), EXEMPLES)):
-        if c.button(q, key=f"exemple{i}", width="stretch"):
+    for i, q in enumerate(EXEMPLES):
+        if st.button(q, key=f"exemple{i}"):
             demander(q)
     if rep := st.session_state.get("assistant"):
         reponse(rep)
@@ -395,7 +395,7 @@ def assistant():
         "- **Période** : matchs et transferts de janvier 2015 à décembre 2018. Les saisons 2014/2015 et 2018/2019 sont donc "
         "incomplètes. Passes entre joueurs : 2015/2016 seulement.\n"
         "- **Coéquipiers** : au moins 3 matchs joués ensemble dans le même club, sur toute la période.\n"
-        "- **Transferts** : la source ne contient que les joueurs encore actifs en 2023 ou après (par exemple, Higuaín est absent). "
+        "- **Transferts** : la source ne contient que les joueurs encore actifs en 2023 ou après (ceux de Higuaín, par exemple, sont absents). "
         "Totaux et classements sont des minimums. Un montant de 0 veut dire gratuit ou prêt.\n"
         "- **Absents** : salaires, contrats, blessures, cartons, entraîneurs, tailles.")
 

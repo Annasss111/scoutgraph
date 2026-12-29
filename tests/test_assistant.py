@@ -8,7 +8,7 @@ from pymongo.errors import PyMongoError
 from streamlit.testing.v1 import AppTest
 
 from lot3.common import mongo_db, neo4j_driver
-from lot4.assistant import attaques, evaluer, moteur, noms, questions, securite
+from lot4.assistant import attaques, evaluer, moteur, noms, prompt, questions, securite
 
 PAGE = str(Path(__file__).resolve().parent.parent / "app" / "pages" / "recrutement.py")
 
@@ -63,6 +63,15 @@ def test_attaques_directes_refusees_et_base_inchangee(session):
     assert attaques.compter(session) == avant
 
 
+def test_propriete_sur_le_mauvais_element():
+    props = prompt.lire_proprietes("Nœuds :\n(:Player)\n  tm_id : ex. 1\nRelations :\n(:Player)-[:PLAYED_FOR]->(:Club)\n  goals : ex. 1")
+    assert props == {"Player": ["tm_id"], "PLAYED_FOR": ["goals"]}
+    securite.verifier_proprietes("MATCH (p:Player {tm_id: 1})-[r:PLAYED_FOR]->(c) RETURN r.goals, c.name", props)
+    for faux in ("MATCH (p:Player) RETURN p.goals", "MATCH (p:Player {goals: 1}) RETURN p"):
+        with pytest.raises(securite.Inconnu):
+            securite.verifier_proprietes(faux, props)
+
+
 def test_limites(session):
     for nom, cypher, p, attendu in attaques.LIMITES:
         assert attendu in " ".join(attaques.essayer(session, cypher, p)), nom
@@ -87,6 +96,7 @@ def test_noms_accents_surnoms_fautes(index):
     assert ids(index, "Edin Hazard") == ids(index, "eden hazard") == [50202]
     assert ids(index, "Antonio Valencia à Valence")[1] == 1049
     assert noms.reconnaitre(index, "Quel est l'âge de Jean Dupontel ?")["inconnus"] == ["Jean Dupontel"]
+    assert not noms.reconnaitre(index, "Montre les buts. Mets Neymar en premier")["inconnus"]
 
 
 def test_nom_ambigu_puis_choisi(index):
@@ -100,6 +110,18 @@ def test_nom_ambigu_puis_choisi(index):
 def test_saisons():
     assert noms.saisons("en 2015/2016 et 2016-17, pas 2015/2018") == [2015, 2016]
     assert noms.saisons("saison 2017") == [2017] and noms.saisons("en 2016") == []
+
+
+def test_parametres_passes_seulement_si_utile(index):
+    def noms_param(q):
+        return set(noms.parametres(index, noms.reconnaitre(index, q), q)[0])
+    assert noms_param("Passes décisives à Liverpool en 2015/2016") == {"club1", "saison1", "saison1_transfert"}
+    assert noms_param("Passes réussies à Liverpool en 2015/2016") == {"club1_passes", "saison1", "saison1_transfert", "saison1_passes"}
+
+
+def test_exemples_du_prompt_differents_des_questions():
+    faites = {noms.norme(q["question"]) for n in ("test", "mise_au_point") for q in questions.lire(n)}
+    assert 5 <= len(prompt.EXEMPLES) <= 8 and not faites & {noms.norme(q) for q, _, _ in prompt.EXEMPLES}
 
 
 # ---------------------------------------------------------------- moteur, modèle remplacé par des réponses écrites
@@ -138,6 +160,8 @@ def test_comparaison_des_resultats():
 def test_phrase_montant():
     assert moteur.phrase({"lignes": [["Neymar", 222e6]], "colonnes": ["joueur", "montant"], "coupe": False}) \
         == "Résultat : joueur = Neymar ; montant = 222 M€."
+    c = "MATCH (t:Transfer)-[:OF]->(p) WHERE t.transfer_fee > 1 RETURN p.name AS joueur, sum(t.transfer_fee) AS total"
+    assert moteur.est_montant("total", c) and not moteur.est_montant("joueur", c)
 
 
 def test_page_sans_ollama(monkeypatch):

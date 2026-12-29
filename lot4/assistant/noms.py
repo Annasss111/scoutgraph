@@ -64,7 +64,7 @@ dans de depuis des dernier donne donner du elle en ensemble entre est et ete eu 
 les leur leurs ligue lui m marque marquer match matchs meilleur meilleurs millions minutes moins montant n nom nombre ou ont par
 parmi passe passes pays pendant plus pour premier premiere qu quand quel quelle quelles quels que qui s sa saison ses son sont sous
 sur t tous tout toute transfert transferts trois un une vendu achete club clubs liste donne affiche cite existe y numero poste age
-equipe equipes coequipier coequipiers fc cf ac as sc real_ milieu milieux defenseur defenseurs attaquant attaquants gardien
+equipe equipes coequipier coequipiers fc cf ac as sc milieu milieux defenseur defenseurs attaquant attaquants gardien
 gardiens titre europe champions league coupe monde janvier fevrier mars avril mai juin juillet aout septembre octobre novembre
 decembre transfermarkt statsbomb mercato lequel laquelle lesquels lesquelles pourquoi est-ce peux tu je moi montre trouve""".split())
 # Mots de la question -> élément du schéma, ajouté sous la question
@@ -174,11 +174,13 @@ def reconnaitre(index, question, choix=None):
     choix : {mention: id} si l'utilisateur a déjà tranché."""
     choix = choix or {}
     mots = [(norme(m.group()), m.group()[0].isupper(), m.group()) for m in re.finditer(r"[^\W_]+", question)]
+    debuts = {i for i, m in enumerate(re.finditer(r"[^\W_]+", question)) if not re.search(r"[^\s.?!:«\"]\s*$", question[:m.start()])
+              or re.search(r"[.?!:]\s*$", question[:m.start()])}
     tout_minuscule = not any(maj for _, maj, _ in mots[1:])
     pris, trouves = [False] * len(mots), []
 
     def possible(i, j):
-        if any(pris[i:j]) or mots[i][0] in VIDES - {"la", "ligue", "premier", "championnat", "real_"} and j - i == 1:
+        if any(pris[i:j]) or mots[i][0] in VIDES - {"la", "ligue", "premier", "championnat"} and j - i == 1:
             return False
         if j - i > 1:
             return tout_minuscule or any(m[1] for m in mots[i:j]) or mots[i][0] in ("championnat", "ligue", "serie", "la")
@@ -229,6 +231,8 @@ def reconnaitre(index, question, choix=None):
         if avant:                               # « Jean Dupontel » : « Jean » seul ne désigne pas un autre joueur
             trouves.remove(avant)
             texte = f"{avant[1]} {texte}"
+        elif i in debuts and j - i == 1:        # premier mot d'une phrase : sa majuscule n'en fait pas un nom
+            continue
         inconnus.append(texte)
 
     entites, ambigus = [], []
@@ -287,4 +291,10 @@ def parametres(index, r, question):
         if passes:
             p[f"saison{i}_passes"] = f"{a}/{a + 1}"
             lignes.append(f"$saison{i}_passes : même saison -> [:PASSED_TO {{season: $saison{i}_passes}}]")
-    return p, lignes + [f"« {m.group()} » : {sens}" for motif, sens in LEXIQUE if (m := re.search(motif, norme(question)))]
+    return p, lignes + lexique(question, "club1" in p)
+
+
+def lexique(question, club=False):
+    """Traduction vers le schéma des mots trouvés dans la question"""
+    lignes = [f"« {m.group()} » : {sens}" for motif, sens in LEXIQUE if (m := re.search(motif, norme(question)))]
+    return [x.replace("(le club)", "(:Club {club_tm_id: $club1})" if club else "(c:Club)") for x in lignes]
