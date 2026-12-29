@@ -1,0 +1,11 @@
+events : 5321459 documents. Temps : médiane de 3 mesures.
+
+Requête                                   Mode        Plan           ms  Documents lus  Rendus
+Passes d'un joueur (events)               sans index  COLLSCAN     7309        5321459    1107
+Passes d'un joueur (events)               avec index  IXSCAN          3           1107    1107
+Tirs de la Liga (events)                  sans index  COLLSCAN     7336        5321459    9168
+Tirs de la Liga (events)                  avec index  IXSCAN         40           9168    9168
+Passes d'une équipe (pass_edges)          sans index  COLLSCAN       39          44536     464
+Passes d'une équipe (pass_edges)          avec index  IXSCAN          1            464     464
+Classement de la Liga (player_season)     sans index  COLLSCAN        5           2681     510
+Classement de la Liga (player_season)     avec index  IXSCAN          8           2681     510
