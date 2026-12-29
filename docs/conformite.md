@@ -45,4 +45,3 @@ environnement neuf ([compte rendu](preuves/demarrage_zero.md)).
 ## Autres points à régler
 
 - **Logo StatsBomb** (lot 1) : les conditions demandent le logo officiel. La page Performance affiche un dessin fait pour le projet.
-- **`docs/lot3.md`** (lot 3) : la commande `docker compose -f docker-compose.lot3.yml down -v` efface les volumes de la base principale.
