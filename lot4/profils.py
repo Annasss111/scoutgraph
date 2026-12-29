@@ -14,6 +14,7 @@ from lot3.common import mongo_db
 from lot4.recrutement import SAISON, STATS, charger
 
 MESURES = list(STATS)
+QUASI_NUL = 0.05         # sous ce seuil chez les deux joueurs, une mesure n'explique rien
 INDEX, VOISINS, CANDIDATS = "profil_cosinus", 10, 200
 DEFINITION = {"fields": [
     {"type": "vector", "path": "vecteur", "numDimensions": len(MESURES), "similarity": "cosine"},
@@ -99,10 +100,15 @@ def service_pret(col, df):
 
 
 def explication(df, v, sb_id, voisin, n=3):
-    """Les n mesures les plus proches et les n plus éloignées, en écarts-types du poste."""
+    """Les n mesures les plus proches et les n plus éloignées, en écarts-types du poste.
+
+    Une mesure nulle ou quasi nulle chez les deux joueurs n'est pas citée.
+    """
     ids = df["sb_id"].to_numpy()
     a, b = (int(np.flatnonzero(ids == x)[0]) for x in (sb_id, voisin))
-    ordre = np.argsort(np.abs(v[a] - v[b]), kind="stable")
+    s, t = df["stats"].iloc[a], df["stats"].iloc[b]
+    ordre = [j for j in np.argsort(np.abs(v[a] - v[b]), kind="stable")
+             if max(s[MESURES[j]] or 0, t[MESURES[j]] or 0) >= QUASI_NUL]
 
     def texte(j):
         cle = MESURES[j]
