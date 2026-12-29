@@ -1,0 +1,60 @@
+# Cluster d'essai pour comparer deux clés de sharding (ET7). Séparé du projet : ses propres volumes, un seul port.
+# Lancer :   docker compose -f docker-compose.sharding.yml up -d --wait
+# Effacer :  docker compose -f docker-compose.sharding.yml down -v   (n'efface que ce cluster)
+name: scoutgraph-sharding
+
+x-mongod: &mongod
+  image: mongo:8.2
+  networks: [cluster]
+
+services:
+  config:
+    <<: *mongod
+    command: ["mongod", "--configsvr", "--replSet", "config", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.25", "--oplogSize", "990"]
+    mem_limit: 600m
+    volumes: ["config_data:/data/db"]
+    healthcheck: &rs
+      test: ["CMD-SHELL", "mongosh --quiet --eval \"try { rs.status().ok } catch (e) { rs.initiate({_id: process.env.HOSTNAME, members: [{_id: 0, host: process.env.HOSTNAME + ':27017'}]}).ok }; if (!db.hello().isWritablePrimary) quit(1)\""]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+    hostname: config
+
+  shard1:
+    <<: *mongod
+    hostname: shard1
+    command: ["mongod", "--shardsvr", "--replSet", "shard1", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5", "--oplogSize", "990"]
+    mem_limit: 1200m
+    volumes: ["shard1_data:/data/db"]
+    healthcheck: *rs
+
+  shard2:
+    <<: *mongod
+    hostname: shard2
+    command: ["mongod", "--shardsvr", "--replSet", "shard2", "--port", "27017", "--bind_ip_all", "--wiredTigerCacheSizeGB", "0.5", "--oplogSize", "990"]
+    mem_limit: 1200m
+    volumes: ["shard2_data:/data/db"]
+    healthcheck: *rs
+
+  mongos:
+    <<: *mongod
+    command: ["mongos", "--configdb", "config/config:27017", "--port", "27017", "--bind_ip_all"]
+    mem_limit: 500m
+    ports: ["127.0.0.1:27117:27017"]
+    depends_on:
+      config: {condition: service_healthy}
+      shard1: {condition: service_healthy}
+      shard2: {condition: service_healthy}
+    healthcheck:
+      test: ["CMD-SHELL", "mongosh --quiet --eval 'db.adminCommand({ping: 1}).ok'"]
+      interval: 5s
+      timeout: 10s
+      retries: 20
+
+networks:
+  cluster:
+
+volumes:
+  config_data:
+  shard1_data:
+  shard2_data:
