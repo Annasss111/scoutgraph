@@ -12,6 +12,7 @@ from neo4j.exceptions import DriverError, Neo4jError
 from pymongo.errors import PyMongoError
 
 from lot3.common import mongo_db, neo4j_driver
+from lot4 import profils
 from lot4 import recrutement as r
 
 BLEU, GRIS, GRILLE = "#257de0", "#8a8a8a", "rgba(128,128,128,0.25)"
@@ -46,6 +47,20 @@ def lire_donnees():
 @st.cache_data(ttl=300)
 def lire_coequipiers(tm_id):
     return r.coequipiers(graphe(), tm_id)
+
+
+@st.cache_resource
+def recherche():
+    return profils.collection()
+
+
+@st.cache_data(ttl=60, show_spinner="Connexion au service de recherche…")
+def service_pret(_df, marque):
+    """Vérifié une fois par minute : sans service, la page n'attend pas à chaque clic."""
+    try:
+        return profils.service_pret(recherche(), _df)
+    except PyMongoError:
+        return False
 
 
 def nombre(v, decimales=1):
@@ -202,6 +217,64 @@ def fiche(df, choix, clubs, styles, liens, points):
         st.caption("Ces valeurs n'ont servi ni au modèle ni au classement.")
 
 
+def similaires(df):
+    st.subheader("Profils similaires")
+    st.markdown("**Le profil décrit un style de jeu, pas un niveau.** Deux joueurs proches font des choses semblables par "
+                "90 minutes, par rapport aux joueurs de leur poste. Cela ne dit pas qu'ils se valent. La valeur, l'âge, les "
+                "minutes, le championnat et l'équipe ne comptent pas dans la comparaison.")
+    noms = df.sort_values("nom").set_index("sb_id")
+    sb_id = st.selectbox("Joueur de référence", list(noms.index), index=None, placeholder="Taper un nom",
+                         format_func=lambda i: f"{noms.at[i, 'nom']} — {r.texte_clubs(noms.at[i, 'clubs'])}",
+                         help="Un joueur absent de la liste est un gardien ou a joué moins de 900 minutes.")
+    if sb_id is None:
+        st.info("Choisir un joueur pour voir les 10 profils les plus proches à son poste.")
+        return
+    j = noms.loc[sb_id]
+    st.caption(f"{j['nom']} : {j['poste']}, {j['age_revolu']} ans, {millions(j['valeur_reelle_eur'])} au {j['date_valeur']:%d/%m/%Y}. "
+               "Par défaut, seuls les joueurs de valeur égale ou inférieure sont proposés. "
+               "Les filtres de la barre latérale ne s'appliquent pas ici.")
+    c1, c2, c3 = st.columns(3)
+    # la clé contient le joueur : la valeur par défaut suit le joueur choisi
+    plafond = c1.number_input("Valeur maximale (M€)", 0.0, float(np.ceil(df["valeur_reelle_eur"].max() / 1e6)),
+                              j["valeur_reelle_eur"] / 1e6, step=0.5, key=f"plafond_{sb_id}")
+    age_max = c2.number_input("Âge maximal", int(df["age_revolu"].min()), int(df["age_revolu"].max()),
+                              int(df["age_revolu"].max()), key="age_max_profils")
+    championnat = c3.selectbox("Championnat des profils", [None] + sorted({c["competition"] for l in df["clubs"] for c in l}),
+                               format_func=lambda c: c or "Tous")
+    filtres_profils = {"valeur_max": round(plafond * 1e6), "age_max": age_max, "championnat": championnat}
+
+    v, voisins = profils.vecteurs(df), None
+    if service_pret(df, profils.empreinte(df)):
+        try:
+            voisins = profils.vectorielle(recherche(), df, v, sb_id, **filtres_profils)
+        except PyMongoError:
+            service_pret.clear()
+    if voisins is None:
+        st.warning("Service de recherche vectorielle absent ou pas à jour : calcul exact du cosinus, avec les mêmes filtres. "
+                   "Pour le démarrer : `docker compose -f docker-compose.search.yml up -d`, puis `python -m lot4.profils`.")
+        voisins = profils.exacte(df, v, sb_id, **filtres_profils)
+    else:
+        st.caption("Recherche : `$vectorSearch` (MongoDB). Les filtres sont appliqués pendant la recherche.")
+    if not voisins:
+        st.info("Aucun profil ne correspond à ces filtres. Essaie d'augmenter la valeur ou l'âge maximal.")
+        return
+
+    d = df.set_index("sb_id").loc[[i for i, _ in voisins]]
+    st.dataframe(pd.DataFrame({
+        "Joueur": d["nom"], "Score": [s for _, s in voisins], "Âge": d["age_revolu"],
+        "Club(s)": r.affichage(d)["Club(s)"].to_numpy(), "Valeur 2016 (M€)": d["valeur_reelle_eur"] / 1e6,
+        "Date de la valeur": d["date_valeur"].dt.date}), hide_index=True, width="stretch", height="content", column_config={
+        "Score": st.column_config.NumberColumn(format="%.3f", help="(1 + cosinus) / 2 : 1 = même profil, 0,5 = aucun rapport, "
+                                                                   "0 = profil opposé. Ce n'est pas un pourcentage."),
+        "Valeur 2016 (M€)": st.column_config.NumberColumn(format="%.2f"),
+        "Date de la valeur": st.column_config.DateColumn(format="DD/MM/YYYY")})
+    st.markdown("**Pourquoi ces profils ?** Les trois mesures les plus proches et les trois plus éloignées. "
+                f"Entre parenthèses : {j['nom']} / l'autre joueur, par 90 minutes.")
+    detail = [profils.explication(df, v, sb_id, i) for i, _ in voisins]
+    st.table(pd.DataFrame({"Joueur": d["nom"].to_numpy(), "Les plus proches": [" · ".join(p) for p, _ in detail],
+                           "Les plus éloignées": [" · ".join(e) for _, e in detail]}).set_index("Joueur"))
+
+
 def bloc_fiabilite(df, f):
     st.subheader("Fiabilité du modèle")
     if f is None:
@@ -250,8 +323,10 @@ def main():
             f"faible{signal}. Certaines valeurs 2016 datent de plusieurs mois : leur date est affichée.")
 
     choix = filtres(df)
-    onglets = st.tabs(["Classement", "Fiche joueur", "Fiabilité"])
+    onglets = st.tabs(["Classement", "Fiche joueur", "Profils similaires", "Fiabilité"])
     with onglets[2]:
+        similaires(df)
+    with onglets[3]:
         bloc_fiabilite(df, f)
     if choix.empty:
         for o in onglets[:2]:

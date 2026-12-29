@@ -1,0 +1,29 @@
+# Lot 4 : recherche vectorielle (EF7). Service séparé du MongoDB principal, il ne contient que les profils.
+#   docker compose -f docker-compose.search.yml up -d
+# Projet Compose distinct : aucune commande lancée ici ne touche aux conteneurs ni aux volumes de docker-compose.yml.
+name: scoutgraph-search
+
+services:
+  search:
+    image: mongodb/mongodb-atlas-local:8.3.18-20261223T090729Z
+    hostname: search            # exigé par l'image pour son replica set local
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:27018:27017"
+    mem_limit: 2g
+    volumes:
+      - search_data:/data/db
+      - search_config:/data/configdb
+      - search_index:/data/mongot
+    networks:
+      - scoutgraph
+
+networks:
+  scoutgraph:
+    name: scoutgraph_default    # réseau créé par docker-compose.yml : l'application joint « search:27017 »
+    external: true
+
+volumes:
+  search_data:
+  search_config:
+  search_index:
