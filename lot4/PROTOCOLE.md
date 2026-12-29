@@ -270,6 +270,6 @@ résultat serait de 21 sur 29.
 
 - 2 424 des 2 537 joueurs sans transfert ont `last_season` avant 2023 ; les 113 autres ont 2024 ou 2025.
 - `last_season` est la dernière saison connue de la source, pas la fin de carrière. Julian Draxler y a 2022, avec Benfica comme club.
-- Pour `last_season = 2024`, le manque dépend du championnat du club actuel : 131 joueurs sur 138 ont des transferts en Espagne, France,
+- Pour `last_season = 2024`, le manque dépend du championnat du club actuel : 123 joueurs sur 131 ont des transferts en Espagne, France,
   Angleterre, Italie et Allemagne, contre 3 sur 17 au Brésil et 2 sur 11 aux États-Unis. David Luiz (2024, Brésil) est dans ce cas.
 - Pourquoi la source est construite ainsi n'est pas mesuré.
