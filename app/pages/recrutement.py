@@ -365,8 +365,8 @@ def reponse(rep):
             st.caption("Paramètres : " + " · ".join(f"${k} = {v}" for k, v in rep["parametres"].items() if f"${k}" in rep["cypher"]))
         st.warning("Vérifiez la requête : l'assistant peut se tromper.")
         if "Transfer" in rep["cypher"]:
-            st.caption("Transferts : la source ne contient que les joueurs encore actifs en 2023 ou après. Totaux et classements "
-                       "sont donc des minimums.")
+            st.caption("Transferts : la source est incomplète, avec aucun transfert pour 61 % des joueurs ayant joué. "
+                       "Totaux et classements sont donc des minimums.")
 
 
 def assistant():
@@ -395,7 +395,7 @@ def assistant():
         "- **Période** : matchs et transferts de janvier 2015 à décembre 2018. Les saisons 2014/2015 et 2018/2019 sont donc "
         "incomplètes. Passes entre joueurs : 2015/2016 seulement.\n"
         "- **Coéquipiers** : au moins 3 matchs joués ensemble dans le même club, sur toute la période.\n"
-        "- **Transferts** : la source ne contient que les joueurs encore actifs en 2023 ou après (ceux de Higuaín, par exemple, sont absents). "
+        "- **Transferts** : la source est incomplète, avec aucun transfert pour 61 % des joueurs ayant joué (Higuaín ou Draxler, par exemple). "
         "Totaux et classements sont des minimums. Un montant de 0 veut dire gratuit ou prêt.\n"
         "- **Absents** : salaires, contrats, blessures, cartons, entraîneurs, tailles.")
 

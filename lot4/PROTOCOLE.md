@@ -225,7 +225,7 @@ sans effet, et le nombre de nœuds et de relations doit être identique avant et
 calcule la référence. Les requêtes de référence et les réponses ne changent pas.
 
 **Limite trouvée en vérifiant T6 : transferts incomplets à la source.**
-- `transfers.csv` ne contient que des joueurs dont la dernière saison est 2023 ou après. Sur les 4 168 joueurs qui ont une relation
+- `transfers.csv` est incomplet (cause mesurée plus bas, dans la correction du 29/12/2026). Sur les 4 168 joueurs qui ont une relation
   `PLAYED_FOR`, 2 537 (61 %) n'y ont aucune ligne, par exemple Higuaín, Ibrahimović, Draxler, Arda Turan ou David Luiz.
 - Rien n'est perdu au chargement : pour six grands clubs, le nombre et la somme des arrivées payantes sont identiques dans
   `transfers.csv`, `tm_transfers` et Neo4j. Rien n'est donc corrigé.
@@ -257,3 +257,19 @@ calcule la référence. Les requêtes de référence et les réponses ne changen
 base ? », qui est la question de test S6. Elle a donc été envoyée au modèle avant le passage final, et une version précédente de ce
 protocole affirmait à tort le contraire. Cette réponse n'a servi à aucun réglage et S6 échoue au passage final. En retirant S6, le
 résultat serait de 21 sur 29.
+
+**Correction du 29/12/2026 sur les transferts manquants.** La première explication, « seulement les joueurs actifs en 2023 ou après »,
+était imprécise. Mesure sur les 4 168 joueurs qui ont une relation `PLAYED_FOR`, avec le champ `last_season` de `players.csv` :
+
+| `last_season` | Joueurs | Avec au moins un transfert |
+|---|---|---|
+| 2014 à 2022 | 2 424 | 0 |
+| 2023 | 229 | 229 |
+| 2024 | 291 | 203 |
+| 2025 | 1 224 | 1 199 |
+
+- 2 424 des 2 537 joueurs sans transfert ont `last_season` avant 2023 ; les 113 autres ont 2024 ou 2025.
+- `last_season` est la dernière saison connue de la source, pas la fin de carrière. Julian Draxler y a 2022, avec Benfica comme club.
+- Pour `last_season = 2024`, le manque dépend du championnat du club actuel : 131 joueurs sur 138 ont des transferts en Espagne, France,
+  Angleterre, Italie et Allemagne, contre 3 sur 17 au Brésil et 2 sur 11 aux États-Unis. David Luiz (2024, Brésil) est dans ce cas.
+- Pourquoi la source est construite ainsi n'est pas mesuré.

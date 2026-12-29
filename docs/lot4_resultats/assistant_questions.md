@@ -2,7 +2,7 @@
 
 Requêtes écrites à la main avant tout lancement du modèle. Règles de réussite : `lot4/PROTOCOLE.md`.
 
-Les références sur les transferts valent pour les transferts enregistrés dans la base. La source n'a aucun transfert pour 61 % des joueurs, ceux qui ont arrêté avant 2023 : voir le protocole.
+Les références sur les transferts valent pour les transferts enregistrés dans la base. La source n'a aucun transfert pour 61 % des joueurs ayant joué : voir le protocole.
 
 ## 30 questions de test (jamais utilisées pour régler le prompt)
 
