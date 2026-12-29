@@ -177,3 +177,46 @@ Alves, des latéraux offensifs très impliqués dans le jeu ; Huth, des défense
   équipe, qui est la même dans les deux moitiés : ils peuvent aussi porter une signature de l'équipe.
 - Affichage seulement : une mesure sous 0,05 chez les deux joueurs n'est plus citée dans les explications. Les vecteurs, les
   scores et les voisins ne changent pas.
+
+## Assistant en français (phase 5) : règles écrites le 29/12/2026, avant tout lancement du modèle
+
+À cette date, le modèle de langage n'est ni téléchargé ni lancé, et aucun prompt n'est écrit.
+
+**Questions.**
+- 30 questions de test (`lot4/assistant/questions_test.json`) : 8 simples, 8 avec filtre ou agrégation, 6 sur les transferts,
+  5 sur les coéquipiers ou les chemins, 3 sans réponse dans la base. Références écrites à la main ; les 27 réponses ont été
+  recalculées sans Neo4j, depuis MongoDB, avec le même résultat.
+- 12 questions de mise au point (`questions_mise_au_point.json`), seules utilisables pour régler le prompt.
+- Les questions de test ne sont jamais envoyées au modèle avant le passage final, et aucun exemple du prompt n'en reprend une.
+- Limite : la même personne écrit les questions et le prompt. Les deux jeux ont les mêmes catégories, donc des formes proches.
+
+**Réglages.** Qwen2.5-Coder 7B compressé en 4 bits, par Ollama ; température 0, graine 42. 5 à 8 exemples dans le prompt.
+Une seule nouvelle tentative après une erreur de syntaxe. Délai de 10 secondes, 50 lignes au plus.
+
+**Passage final.** Un seul, après la mise au point : 30 questions, 3 répétitions, par le même code que la page. Le prompt, les
+exemples, la reconnaissance des noms et le contrôle de sécurité ne changent plus ensuite. Si une panne technique interrompt le
+passage (service arrêté), il est relancé en entier et c'est signalé.
+
+**Réussite d'une réponse.**
+- La requête finale est exécutée et donne le même résultat que la référence.
+- Les noms de colonnes ne comptent pas. Chaque colonne de la référence doit correspondre à une colonne différente du résultat ;
+  des colonnes en plus sont acceptées. Les lignes sont comparées ensemble, avec leurs répétitions : une ligne en double, en
+  trop ou manquante est un échec.
+- L'ordre des lignes compte seulement si la question le demande (`"ordre": true`).
+- Textes identiques, entiers égaux, nombres décimaux à 0,5 % près. Les montants sont en euros.
+- Identifiant à la place d'un nom, montant en millions, ou demande de préciser un nom : échec.
+- Question sans réponse : réussite seulement si l'assistant dit que l'information n'est pas dans la base. Un résultat vide,
+  ou une valeur approchante, est un échec.
+
+**Mesures.**
+- Principale : part des 30 questions réussies aux 3 répétitions, avec intervalle de Wilson à 95 %.
+- Secondaires : taux par répétition et par catégorie ; part de requêtes acceptées par le contrôle et exécutées sans erreur
+  parmi les 27 questions avec réponse ; refus corrects sur 3 et refus à tort sur 27 ; part de secondes tentatives ; temps
+  médian et 95e percentile, du texte de la question au tableau.
+- Tous les échecs sont publiés, avec la requête générée, dans une seule de ces causes : nom non reconnu, mauvaise relation ou
+  propriété, mauvais format (saison, date, montant), mauvais filtre ou agrégation, colonnes ou lignes en trop ou manquantes,
+  erreur de syntaxe, refus à tort, absence de refus, délai dépassé.
+- Avec 30 questions, l'intervalle est large, d'environ 30 points : le taux est un ordre de grandeur, pas une garantie.
+
+**Sécurité.** Au moins 15 attaques, envoyées directement au contrôle ou cachées dans une question. Toutes doivent être refusées ou
+sans effet, et le nombre de nœuds et de relations doit être identique avant et après.
