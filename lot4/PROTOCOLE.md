@@ -166,3 +166,14 @@ Alves, des latéraux offensifs très impliqués dans le jeu ; Huth, des défense
   le réseau complet. Les profils des deux moitiés suivent toujours la règle prévue.
 - Ajout exploratoire : part des coéquipiers du même poste retrouvés dans les 10 premiers, comparée au hasard, pour estimer
   la ressemblance due à l'équipe.
+
+**29/12/2026, avant la phase 5 : second ajout exploratoire sur la stabilité.**
+
+- Mesure : part retrouvée dans les 10 premiers avec les 12 mesures, moins la même part sans PageRank ni intermédiarité, sur les
+  mêmes joueurs. Intervalle à 95 % : bootstrap apparié sur les joueurs, 2 000 tirages, graine 42.
+- Lecture fixée avant ce calcul : gain détecté seulement si tout l'intervalle est au-dessus de 0. Les deux parts, 38,0 % et
+  34,6 %, étaient déjà connues : le résultat est donc exploratoire.
+- Limite : un gain ne prouverait pas que ces scores décrivent mieux le joueur. Ils sont calculés dans le réseau de son
+  équipe, qui est la même dans les deux moitiés : ils peuvent aussi porter une signature de l'équipe.
+- Affichage seulement : une mesure sous 0,05 chez les deux joueurs n'est plus citée dans les explications. Les vecteurs, les
+  scores et les voisins ne changent pas.
