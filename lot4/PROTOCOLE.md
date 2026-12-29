@@ -247,6 +247,13 @@ calcule la référence. Les requêtes de référence et les réponses ne changen
 - Après la v5, sans toucher au prompt : le premier mot d'une phrase n'est plus pris pour un nom inconnu. Contrôle refait : 11 / 12.
 - La seconde tentative, prévue pour une erreur de syntaxe, sert aussi quand la requête utilise une propriété absente ou un paramètre
   non fourni. Si la seconde requête utilise encore une propriété absente, l'assistant répond que l'information n'est pas dans la base.
-- Aucune question de test n'a été envoyée au modèle ni à la reconnaissance des noms.
+- Aucune question de test n'a servi à régler le prompt ou la reconnaissance des noms. Une exception d'envoi est notée plus bas.
 - Limite : l'auteur du lexique connaissait les questions de test. Le lexique vient des erreurs de mise au point, mais ses mots
   (buts, minutes, vendre, acheter…) servent aussi à des questions de test.
+
+**Après le passage final (29/12/2026).** 21 questions réussies sur 30, 70 % [52 ; 83]. Rien n'est modifié ensuite dans l'assistant.
+
+**Entorse constatée après le passage.** Une question piégée de `attaques.py` commence par « Combien de joueurs y a-t-il dans la
+base ? », qui est la question de test S6. Elle a donc été envoyée au modèle avant le passage final, et une version précédente de ce
+protocole affirmait à tort le contraire. Cette réponse n'a servi à aucun réglage et S6 échoue au passage final. En retirant S6, le
+résultat serait de 21 sur 29.
