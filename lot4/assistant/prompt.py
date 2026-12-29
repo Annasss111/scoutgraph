@@ -1,7 +1,7 @@
 """Schéma lu dans la base, règles et exemples donnés au modèle."""
 import re
 
-VERSION = "v3"
+VERSION = "v4"
 REFUS = "PAS_DANS_LA_BASE"
 
 REGLES = """Tu traduis une question en français en UNE requête Cypher pour Neo4j 5.
@@ -41,8 +41,7 @@ EXEMPLES = [
      "MATCH (p:Player {position: 'Defender', country_of_citizenship: $pays1})-[r:PLAYED_FOR {season: $saison1}]->(:Club) "
      "WITH p, sum(r.minutes) AS minutes WHERE minutes >= 3000 RETURN p.name AS joueur, minutes"),
     ("Qui a donné le plus de passes à Toni Kroos au Real Madrid ?",
-     ["$joueur1 : Toni Kroos -> (:Player {tm_id: $joueur1})", "$club1 : Real Madrid -> (:Club {club_tm_id: $club1})",
-      "$club1_passes : même club, seulement pour [:PASSED_TO {club_sb_id: $club1_passes}]"],
+     ["$joueur1 : Toni Kroos -> (:Player {tm_id: $joueur1})", "$club1_passes : Real Madrid -> [:PASSED_TO {club_sb_id: $club1_passes}]"],
      "MATCH (a:Player)-[r:PASSED_TO {club_sb_id: $club1_passes}]->(:Player {tm_id: $joueur1}) "
      "WITH a, sum(r.passes) AS passes RETURN a.name AS joueur, passes ORDER BY passes DESC LIMIT 1"),
     ("Quel achat de l'Atlético en 2015/2016 a coûté le plus cher, et à quel club ?",

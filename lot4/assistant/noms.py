@@ -67,6 +67,19 @@ sur t tous tout toute transfert transferts trois un une vendu achete club clubs 
 equipe equipes coequipier coequipiers fc cf ac as sc real_ milieu milieux defenseur defenseurs attaquant attaquants gardien
 gardiens titre europe champions league coupe monde janvier fevrier mars avril mai juin juillet aout septembre octobre novembre
 decembre transfermarkt statsbomb mercato lequel laquelle lesquels lesquelles pourquoi est-ce peux tu je moi montre trouve""".split())
+# Mots de la question -> élément du schéma, ajouté sous la question
+LEXIQUE = [
+    (r"\bbuts?\b|\bbuteurs?\b|\bmarque\w*", "propriété goals de PLAYED_FOR"),
+    (r"\bpasses? decisives?\b", "propriété assists de PLAYED_FOR, sans PASSED_TO"),
+    (r"\bpasses?\b(?! decisives?)|\bpasseurs?\b", "relation (passeur)-[r:PASSED_TO]->(receveur), nombre sum(r.passes)"),
+    (r"\bminutes?\b", "propriété minutes de PLAYED_FOR"),
+    (r"\bvend\w*|\bventes?\b", "(t:Transfer)-[:FROM]->(le club)"),
+    (r"\bachet\w*|\bachats?\b|\bdepens\w*|\brecrut\w*", "(t:Transfer)-[:TO]->(le club)"),
+    (r"\bcoequipiers?\b", "relation TEAMMATE sans flèche"),
+    (r"\b(?:au|nombre) minimum\b|\bplus court chemin\b",
+     "MATCH (a:... {...}), (b:... {...}) MATCH ch = shortestPath((a)-[:...*..6]-(b)) RETURN length(ch) AS liens ; "
+     "entre deux joueurs [:TEAMMATE*..6], entre un joueur et un club [:TEAMMATE|PLAYED_FOR*..6]"),
+]
 PROCHE = 85                     # ressemblance minimale (sur 100) pour accepter une faute de frappe
 CHOIX_MAX = 8
 
@@ -254,11 +267,13 @@ def parametres(index, r, question):
             p[nom] = j[cle]
             lignes.append(f"${nom} : {j['nom']} -> (:Player {{{cle}: ${nom}}})")
         elif e["type"] == "club":
-            p[nom] = e["id"]
-            lignes.append(f"${nom} : {index.clubs[e['id']]['nom']} -> (:Club {{club_tm_id: ${nom}}})")
+            club = index.clubs[e["id"]]["nom"]
             if passes and e["id"] in index.liens:
                 p[nom + "_passes"] = index.liens[e["id"]]
-                lignes.append(f"${nom}_passes : même club, seulement pour [:PASSED_TO {{club_sb_id: ${nom}_passes}}]")
+                lignes.append(f"${nom}_passes : {club} -> [:PASSED_TO {{club_sb_id: ${nom}_passes}}]")
+            else:
+                p[nom] = e["id"]
+                lignes.append(f"${nom} : {club} -> (:Club {{club_tm_id: ${nom}}})")
         else:
             p[nom] = e["id"]
             lignes.append(f"${nom} : {e['mention']} -> (:Competition {{competition_id: ${nom}}})")
@@ -272,4 +287,4 @@ def parametres(index, r, question):
         if passes:
             p[f"saison{i}_passes"] = f"{a}/{a + 1}"
             lignes.append(f"$saison{i}_passes : même saison -> [:PASSED_TO {{season: $saison{i}_passes}}]")
-    return p, lignes
+    return p, lignes + [f"« {m.group()} » : {sens}" for motif, sens in LEXIQUE if (m := re.search(motif, norme(question)))]
