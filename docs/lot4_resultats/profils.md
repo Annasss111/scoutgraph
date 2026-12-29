@@ -16,12 +16,12 @@ Plus grand écart de score avec (1 + cosinus) / 2 : 1.2e-07.
 
 | Cas | Méthode | Médiane | 95e percentile |
 |---|---|---|---|
-| sans filtre | exact numpy | 0.50 | 0.77 |
-| sans filtre | $vectorSearch approché | 2.95 | 4.09 |
-| sans filtre | $vectorSearch exact | 2.95 | 3.95 |
-| moins cher | exact numpy | 0.69 | 1.04 |
-| moins cher | $vectorSearch approché | 2.98 | 4.05 |
-| moins cher | $vectorSearch exact | 2.94 | 3.70 |
+| sans filtre | exact numpy | 0.52 | 0.86 |
+| sans filtre | $vectorSearch approché | 3.05 | 4.21 |
+| sans filtre | $vectorSearch exact | 2.98 | 3.98 |
+| moins cher | exact numpy | 0.74 | 1.21 |
+| moins cher | $vectorSearch approché | 3.10 | 4.49 |
+| moins cher | $vectorSearch exact | 2.90 | 3.99 |
 
 ## Stabilité entre les deux moitiés de saison
 
@@ -43,6 +43,9 @@ Un rapport supérieur à 1 montre la part de ressemblance due à l'équipe.
 | Mesure | Joueurs | Part retrouvée [IC 95 %] | Hasard | Rapport au hasard [IC 95 %] |
 |---|---|---|---|---|
 | Coéquipiers dans les 10 premiers | 1120 | 7.5 % [6.5 % ; 8.6 %] | 4.8 % | × 1.6 [1.3 ; 1.8] |
+
+Exploratoire (ajouté avant la phase 5) : apport des scores de graphe, sur les mêmes joueurs : **+3.4 points [+1.6 ; +5.4]** ; 80 joueurs retrouvés en plus, 40 en moins.
+Ces scores sont calculés dans le réseau de l'équipe : ils peuvent aussi porter une signature de l'équipe.
 
 Rang médian : 19. Contrôle du recalcul sur la saison entière, plus grand écart avec `player_value` : 3.9e-04.
 
@@ -90,16 +93,16 @@ Mesures les plus marquées, en écarts-types du poste : Interceptions +3.1, Tacl
 
 | # | Joueur | Club(s) | Score | Valeur 2016 (M€) | Les plus proches | Les plus éloignées |
 |---|---|---|---|---|---|---|
-| 1 | Rubén Pérez | Granada | 0.901 | 2.5 | Tirs (0,60 / 0,60), xG hors penalty (0,02 / 0,03), Passes clés (0,68 / 0,78) | Interceptions (3,13 / 2,12), Précision des passes (81 / 76), Dribbles réussis (1,36 / 0,85) |
-| 2 | Asier Illarramendi | Real Sociedad | 0.900 | 15 | Buts hors penalty (0,03 / 0,03), Interceptions (3,13 / 3,16), Tirs (0,60 / 0,68) | Tacles réussis (2,90 / 1,96), Intermédiarité (4,74 / 9,63), Dribbles réussis (1,36 / 0,89) |
-| 3 | Cheik Tioté | Newcastle United | 0.886 | 6 | Passes clés (0,68 / 0,57), xG hors penalty (0,02 / 0,00), Buts hors penalty (0,03 / 0,00) | Passes réussies (34,16 / 52,20), Intermédiarité (4,74 / 0,55), PageRank (2,07 / 1,33) |
-| 4 | Jack Cork | Swansea City | 0.883 | 4 | Dribbles réussis (1,36 / 1,38), Tirs (0,60 / 0,64), Buts hors penalty (0,03 / 0,03) | Tacles réussis (2,90 / 1,86), Interceptions (3,13 / 2,16), Passes réussies (34,16 / 49,26) |
-| 5 | Augusto Fernández | Celta Vigo (1384 min), Atlético Madrid (868 min) | 0.878 | 6 | Tirs (0,60 / 0,52), Buts hors penalty (0,03 / 0,04), Interceptions (3,13 / 3,24) | PageRank (2,07 / 1,01), Passes réussies (34,16 / 52,15), Intermédiarité (4,74 / 0,10) |
-| 6 | Francis Joseph Coquelin | Arsenal | 0.876 | 12 | Tacles réussis (2,90 / 2,87), xG hors penalty (0,02 / 0,01), Tirs (0,60 / 0,45) | Précision des passes (81 / 89), PageRank (2,07 / 1,12), Intermédiarité (4,74 / 0,00) |
-| 7 | Petros | Real Betis | 0.867 | 2.5 | Buts hors penalty (0,03 / 0,04), Passes réussies (34,16 / 36,09), Précision des passes (81 / 82) | Interceptions (3,13 / 1,65), Dribbles réussis (1,36 / 0,92), Tacles réussis (2,90 / 2,45) |
-| 8 | Nemanja Radoja | Celta Vigo | 0.863 | 3.5 | xG hors penalty (0,02 / 0,02), Tacles réussis (2,90 / 2,84), Précision des passes (81 / 82) | PageRank (2,07 / 0,92), Interceptions (3,13 / 2,31), Intermédiarité (4,74 / 0,00) |
-| 9 | Sebastián Cristóforo | Sevilla | 0.862 | 1.5 | Tacles réussis (2,90 / 2,91), Passes décisives (0,09 / 0,06), xG hors penalty (0,02 / 0,01) | Interceptions (3,13 / 1,88), Dribbles réussis (1,36 / 0,85), Passes clés (0,68 / 0,18) |
-| 10 | Idrissa Gueye | Aston Villa | 0.860 | 9 | Passes clés (0,68 / 0,73), Tacles réussis (2,90 / 2,82), xG hors penalty (0,02 / 0,03) | Intermédiarité (4,74 / 12,79), Interceptions (3,13 / 2,25), PageRank (2,07 / 3,01) |
+| 1 | Rubén Pérez | Granada | 0.901 | 2.5 | Tirs (0,60 / 0,60), Passes clés (0,68 / 0,78), Passes décisives (0,09 / 0,07) | Interceptions (3,13 / 2,12), Précision des passes (81 / 76), Dribbles réussis (1,36 / 0,85) |
+| 2 | Asier Illarramendi | Real Sociedad | 0.900 | 15 | Interceptions (3,13 / 3,16), Tirs (0,60 / 0,68), Passes clés (0,68 / 0,83) | Tacles réussis (2,90 / 1,96), Intermédiarité (4,74 / 9,63), Dribbles réussis (1,36 / 0,89) |
+| 3 | Cheik Tioté | Newcastle United | 0.886 | 6 | Passes clés (0,68 / 0,57), Tacles réussis (2,90 / 2,57), Interceptions (3,13 / 2,78) | Passes réussies (34,16 / 52,20), Intermédiarité (4,74 / 0,55), PageRank (2,07 / 1,33) |
+| 4 | Jack Cork | Swansea City | 0.883 | 4 | Dribbles réussis (1,36 / 1,38), Tirs (0,60 / 0,64), Intermédiarité (4,74 / 4,29) | Tacles réussis (2,90 / 1,86), Interceptions (3,13 / 2,16), Passes réussies (34,16 / 49,26) |
+| 5 | Augusto Fernández | Celta Vigo (1384 min), Atlético Madrid (868 min) | 0.878 | 6 | Tirs (0,60 / 0,52), Interceptions (3,13 / 3,24), Passes décisives (0,09 / 0,04) | PageRank (2,07 / 1,01), Passes réussies (34,16 / 52,15), Intermédiarité (4,74 / 0,10) |
+| 6 | Francis Joseph Coquelin | Arsenal | 0.876 | 12 | Tacles réussis (2,90 / 2,87), Tirs (0,60 / 0,45), Dribbles réussis (1,36 / 1,51) | Précision des passes (81 / 89), PageRank (2,07 / 1,12), Intermédiarité (4,74 / 0,00) |
+| 7 | Petros | Real Betis | 0.867 | 2.5 | Passes réussies (34,16 / 36,09), Précision des passes (81 / 82), Passes clés (0,68 / 0,59) | Interceptions (3,13 / 1,65), Dribbles réussis (1,36 / 0,92), Tacles réussis (2,90 / 2,45) |
+| 8 | Nemanja Radoja | Celta Vigo | 0.863 | 3.5 | Tacles réussis (2,90 / 2,84), Précision des passes (81 / 82), Passes réussies (34,16 / 39,60) | PageRank (2,07 / 0,92), Interceptions (3,13 / 2,31), Intermédiarité (4,74 / 0,00) |
+| 9 | Sebastián Cristóforo | Sevilla | 0.862 | 1.5 | Tacles réussis (2,90 / 2,91), Passes décisives (0,09 / 0,06), PageRank (2,07 / 1,71) | Interceptions (3,13 / 1,88), Dribbles réussis (1,36 / 0,85), Passes clés (0,68 / 0,18) |
+| 10 | Idrissa Gueye | Aston Villa | 0.860 | 9 | Passes clés (0,68 / 0,73), Tacles réussis (2,90 / 2,82), Tirs (0,60 / 0,84) | Intermédiarité (4,74 / 12,79), Interceptions (3,13 / 2,25), PageRank (2,07 / 3,01) |
 
 ### Dani Alves (Latéral, Barcelona, 9 M€)
 
@@ -107,16 +110,16 @@ Mesures les plus marquées, en écarts-types du poste : Passes réussies +3.3, P
 
 | # | Joueur | Club(s) | Score | Valeur 2016 (M€) | Les plus proches | Les plus éloignées |
 |---|---|---|---|---|---|---|
-| 1 | Jordi Alba | Barcelona | 0.924 | 35 | Buts hors penalty (0,00 / 0,00), Intermédiarité (3,05 / 3,21), Passes réussies (68,95 / 67,94) | Dribbles réussis (1,07 / 0,24), Tacles réussis (1,72 / 1,05), Tirs (0,66 / 0,24) |
+| 1 | Jordi Alba | Barcelona | 0.924 | 35 | Intermédiarité (3,05 / 3,21), Passes réussies (68,95 / 67,94), Précision des passes (85 / 86) | Dribbles réussis (1,07 / 0,24), Tacles réussis (1,72 / 1,05), Tirs (0,66 / 0,24) |
 | 2 | Christophe Jallet | Lyon | 0.923 | 2 | PageRank (1,67 / 1,65), Passes clés (0,74 / 0,82), Précision des passes (85 / 84) | xG hors penalty (0,03 / 0,07), Passes décisives (0,16 / 0,24), Tacles réussis (1,72 / 2,23) |
-| 3 | Faouzi Ghoulam | Napoli | 0.899 | 11 | Buts hors penalty (0,00 / 0,00), Tirs (0,66 / 0,66), PageRank (1,67 / 1,67) | Tacles réussis (1,72 / 0,92), Passes décisives (0,16 / 0,09), Passes réussies (68,95 / 60,44) |
-| 4 | Sergi Roberto | Barcelona | 0.896 | 20 | Buts hors penalty (0,00 / 0,00), Tirs (0,66 / 0,73), Interceptions (1,19 / 1,05) | Passes réussies (68,95 / 54,65), Tacles réussis (1,72 / 1,14), Passes décisives (0,16 / 0,23) |
-| 5 | Antonio Valencia | Manchester United | 0.874 | 8 | Buts hors penalty (0,00 / 0,00), Précision des passes (85 / 85), Interceptions (1,19 / 1,19) | Passes décisives (0,16 / 0,30), Dribbles réussis (1,07 / 2,19), PageRank (1,67 / 1,01) |
-| 6 | Elseid Hysaj | Napoli | 0.872 | 12 | Buts hors penalty (0,00 / 0,00), Précision des passes (85 / 85), PageRank (1,67 / 1,59) | Passes décisives (0,16 / 0,05), Passes réussies (68,95 / 57,12), Tacles réussis (1,72 / 1,27) |
-| 7 | Bacary Sagna | Manchester City | 0.855 | 7 | Buts hors penalty (0,00 / 0,00), PageRank (1,67 / 1,72), Intermédiarité (3,05 / 3,42) | Dribbles réussis (1,07 / 0,32), Tirs (0,66 / 0,14), Tacles réussis (1,72 / 1,06) |
+| 3 | Faouzi Ghoulam | Napoli | 0.899 | 11 | Tirs (0,66 / 0,66), PageRank (1,67 / 1,67), Interceptions (1,19 / 1,10) | Tacles réussis (1,72 / 0,92), Passes décisives (0,16 / 0,09), Passes réussies (68,95 / 60,44) |
+| 4 | Sergi Roberto | Barcelona | 0.896 | 20 | Tirs (0,66 / 0,73), Interceptions (1,19 / 1,05), Précision des passes (85 / 87) | Passes réussies (68,95 / 54,65), Tacles réussis (1,72 / 1,14), Passes décisives (0,16 / 0,23) |
+| 5 | Antonio Valencia | Manchester United | 0.874 | 8 | Précision des passes (85 / 85), Interceptions (1,19 / 1,19), Tirs (0,66 / 0,50) | Passes décisives (0,16 / 0,30), Dribbles réussis (1,07 / 2,19), PageRank (1,67 / 1,01) |
+| 6 | Elseid Hysaj | Napoli | 0.872 | 12 | Précision des passes (85 / 85), PageRank (1,67 / 1,59), Passes clés (0,74 / 0,64) | Passes décisives (0,16 / 0,05), Passes réussies (68,95 / 57,12), Tacles réussis (1,72 / 1,27) |
+| 7 | Bacary Sagna | Manchester City | 0.855 | 7 | PageRank (1,67 / 1,72), Intermédiarité (3,05 / 3,42), Interceptions (1,19 / 0,85) | Dribbles réussis (1,07 / 0,32), Tirs (0,66 / 0,14), Tacles réussis (1,72 / 1,06) |
 | 8 | Maxwell | Paris Saint-Germain | 0.850 | 1 | Intermédiarité (3,05 / 2,25), PageRank (1,67 / 1,44), Passes clés (0,74 / 0,90) | Buts hors penalty (0,00 / 0,12), Tacles réussis (1,72 / 1,06), Dribbles réussis (1,07 / 0,53) |
 | 9 | Maicon | AS Roma | 0.848 | 1 | Dribbles réussis (1,07 / 1,12), Passes clés (0,74 / 0,78), Passes décisives (0,16 / 0,17) | Buts hors penalty (0,00 / 0,09), xG hors penalty (0,03 / 0,07), Passes réussies (68,95 / 58,71) |
-| 10 | Kyle Naughton | Swansea City | 0.844 | 5.5 | Buts hors penalty (0,00 / 0,00), Passes clés (0,74 / 0,75), PageRank (1,67 / 1,73) | Passes réussies (68,95 / 50,54), Tacles réussis (1,72 / 1,03), Précision des passes (85 / 78) |
+| 10 | Kyle Naughton | Swansea City | 0.844 | 5.5 | Passes clés (0,74 / 0,75), PageRank (1,67 / 1,73), Passes décisives (0,16 / 0,14) | Passes réussies (68,95 / 50,54), Tacles réussis (1,72 / 1,03), Précision des passes (85 / 78) |
 
 ### Robert Huth (Défenseur central, Leicester City, 6 M€)
 
@@ -124,13 +127,13 @@ Mesures les plus marquées, en écarts-types du poste : Tirs +1.9, Passes réuss
 
 | # | Joueur | Club(s) | Score | Valeur 2016 (M€) | Les plus proches | Les plus éloignées |
 |---|---|---|---|---|---|---|
-| 1 | Kurt Zouma | Chelsea | 0.936 | 17 | Passes décisives (0,00 / 0,00), Tacles réussis (0,65 / 0,67), xG hors penalty (0,07 / 0,07) | Précision des passes (77 / 83), Passes réussies (16,69 / 27,28), Buts hors penalty (0,08 / 0,04) |
-| 2 | Wes Morgan | Leicester City | 0.935 | 2.5 | Passes décisives (0,00 / 0,00), Passes réussies (16,69 / 16,29), Précision des passes (77 / 76) | Tirs (0,82 / 0,53), Buts hors penalty (0,08 / 0,05), Dribbles réussis (0,11 / 0,23) |
-| 3 | Ricardo Costa | Granada | 0.930 | 0.8 | Passes décisives (0,00 / 0,00), Intermédiarité (0,46 / 0,13), Dribbles réussis (0,11 / 0,07) | Tirs (0,82 / 0,63), Passes réussies (16,69 / 25,64), Interceptions (1,25 / 0,83) |
-| 4 | Sebastian Prödl | Watford | 0.927 | 4 | Passes décisives (0,00 / 0,00), PageRank (0,82 / 0,75), Passes réussies (16,69 / 19,23) | Tirs (0,82 / 0,58), Tacles réussis (0,65 / 0,97), Dribbles réussis (0,11 / 0,00) |
-| 5 | Alaeddine Yahia | Stade Malherbe Caen | 0.900 | 0.5 | Passes décisives (0,00 / 0,00), Tacles réussis (0,65 / 0,65), PageRank (0,82 / 0,86) | Interceptions (1,25 / 0,62), Buts hors penalty (0,08 / 0,04), Passes clés (0,03 / 0,15) |
-| 6 | James Collins | West Ham United | 0.895 | 2 | Passes décisives (0,00 / 0,00), PageRank (0,82 / 0,73), Tirs (0,82 / 0,77) | Buts hors penalty (0,08 / 0,00), Passes réussies (16,69 / 25,79), xG hors penalty (0,07 / 0,06) |
-| 7 | Scott Dann | Crystal Palace | 0.883 | 5 | Passes décisives (0,00 / 0,00), xG hors penalty (0,07 / 0,07), Tirs (0,82 / 0,87) | PageRank (0,82 / 1,49), Passes clés (0,03 / 0,22), Buts hors penalty (0,08 / 0,14) |
-| 8 | Boštjan Cesar | Chievo | 0.869 | 0.7 | Passes décisives (0,00 / 0,00), Interceptions (1,25 / 1,13), Tacles réussis (0,65 / 0,75) | Tirs (0,82 / 0,47), Buts hors penalty (0,08 / 0,03), Passes réussies (16,69 / 28,65) |
-| 9 | Jean-Sylvain Babin | Granada | 0.865 | 3.5 | Passes décisives (0,00 / 0,00), Passes clés (0,03 / 0,08), Interceptions (1,25 / 1,47) | Tirs (0,82 / 0,50), Passes réussies (16,69 / 27,13), Précision des passes (77 / 82) |
-| 10 | Lamine Koné | Lorient (1628 min), Sunderland (1376 min) | 0.860 | 5 | xG hors penalty (0,07 / 0,07), PageRank (0,82 / 0,74), Intermédiarité (0,46 / 0,04) | Passes décisives (0,00 / 0,03), Interceptions (1,25 / 1,92), Dribbles réussis (0,11 / 0,30) |
+| 1 | Kurt Zouma | Chelsea | 0.936 | 17 | Tacles réussis (0,65 / 0,67), xG hors penalty (0,07 / 0,07), PageRank (0,82 / 0,78) | Précision des passes (77 / 83), Passes réussies (16,69 / 27,28), Buts hors penalty (0,08 / 0,04) |
+| 2 | Wes Morgan | Leicester City | 0.935 | 2.5 | Passes réussies (16,69 / 16,29), Précision des passes (77 / 76), xG hors penalty (0,07 / 0,07) | Tirs (0,82 / 0,53), Buts hors penalty (0,08 / 0,05), Dribbles réussis (0,11 / 0,23) |
+| 3 | Ricardo Costa | Granada | 0.930 | 0.8 | Intermédiarité (0,46 / 0,13), Dribbles réussis (0,11 / 0,07), PageRank (0,82 / 0,71) | Tirs (0,82 / 0,63), Passes réussies (16,69 / 25,64), Interceptions (1,25 / 0,83) |
+| 4 | Sebastian Prödl | Watford | 0.927 | 4 | PageRank (0,82 / 0,75), Passes réussies (16,69 / 19,23), Intermédiarité (0,46 / 0,00) | Tirs (0,82 / 0,58), Tacles réussis (0,65 / 0,97), Dribbles réussis (0,11 / 0,00) |
+| 5 | Alaeddine Yahia | Stade Malherbe Caen | 0.900 | 0.5 | Tacles réussis (0,65 / 0,65), PageRank (0,82 / 0,86), Intermédiarité (0,46 / 0,00) | Interceptions (1,25 / 0,62), Buts hors penalty (0,08 / 0,04), Passes clés (0,03 / 0,15) |
+| 6 | James Collins | West Ham United | 0.895 | 2 | PageRank (0,82 / 0,73), Tirs (0,82 / 0,77), Précision des passes (77 / 78) | Buts hors penalty (0,08 / 0,00), Passes réussies (16,69 / 25,79), xG hors penalty (0,07 / 0,06) |
+| 7 | Scott Dann | Crystal Palace | 0.883 | 5 | xG hors penalty (0,07 / 0,07), Tirs (0,82 / 0,87), Précision des passes (77 / 75) | PageRank (0,82 / 1,49), Passes clés (0,03 / 0,22), Buts hors penalty (0,08 / 0,14) |
+| 8 | Boštjan Cesar | Chievo | 0.869 | 0.7 | Interceptions (1,25 / 1,13), Tacles réussis (0,65 / 0,75), Passes clés (0,03 / 0,06) | Tirs (0,82 / 0,47), Buts hors penalty (0,08 / 0,03), Passes réussies (16,69 / 28,65) |
+| 9 | Jean-Sylvain Babin | Granada | 0.865 | 3.5 | Passes clés (0,03 / 0,08), Interceptions (1,25 / 1,47), Dribbles réussis (0,11 / 0,04) | Tirs (0,82 / 0,50), Passes réussies (16,69 / 27,13), Précision des passes (77 / 82) |
+| 10 | Lamine Koné | Lorient (1628 min), Sunderland (1376 min) | 0.860 | 5 | xG hors penalty (0,07 / 0,07), PageRank (0,82 / 0,74), Intermédiarité (0,46 / 0,04) | Interceptions (1,25 / 1,92), Dribbles réussis (0,11 / 0,30), Tirs (0,82 / 0,63) |

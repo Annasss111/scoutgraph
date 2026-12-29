@@ -61,6 +61,19 @@ def test_explication(df):
     assert len(proches) == len(loin) == 3 and loin[0].startswith("Tirs (") and not any(x.startswith("Tirs") for x in proches)
 
 
+def test_explication_sans_mesure_quasi_nulle(df):
+    a = {m: 1.0 + k for k, m in enumerate(p.MESURES)}
+    df.at[0, "stats"], df.at[1, "stats"] = {**a, "assists_p90": 0.0, "shots_p90": 0.0}, {**a, "assists_p90": 0.04, "shots_p90": 3.0}
+    proches, loin = p.explication(df, p.vecteurs(df), 1, 2)
+    assert not any(x.startswith("Passes décisives") for x in proches + loin)
+    assert loin[0].startswith("Tirs (0,00 / 3,00)")                     # nul chez un seul : gardé
+
+
+def test_ecart_apparie():
+    r = e.ecart_apparie(np.array([1, 5, 20, 3]), np.array([1, 15, 20, 30]))
+    assert r["ecart"][0] == 0.5 and (r["gagnes"], r["perdus"]) == (2, 0)
+
+
 def test_empreinte_change_avec_les_profils(df):
     avant = p.empreinte(df)
     assert avant == p.empreinte(df.sample(frac=1, random_state=1))

@@ -229,6 +229,14 @@ def bilan(rang, effectif, k=10):
             "rapport": [float(ok.mean() / hasard.mean()), *ic(part / base)]}
 
 
+def ecart_apparie(rang_a, rang_b, k=10):
+    """Exploratoire : part retrouvée avec a moins part retrouvée avec b, sur les mêmes joueurs."""
+    d = (rang_a <= k).astype(float) - (rang_b <= k)
+    t = np.random.default_rng(42).integers(0, len(d), (TIRAGES, len(d)))
+    return {"ecart": [float(d.mean()), *map(float, np.percentile(d[t].mean(axis=1), [2.5, 97.5]))],
+            "gagnes": int((d > 0).sum()), "perdus": int((d < 0).sum())}
+
+
 def stabilite(db, driver, df):
     donnees = par_match(db)
     joues = {int(i): donnees[2][i] for i in df["sb_id"]}
@@ -249,9 +257,10 @@ def stabilite(db, driver, df):
     postes = d["poste"].to_numpy()
     rang, effectif = rangs(postes, a, b)
     sans = [k for k, m in enumerate(p.MESURES) if not m.endswith("_rel")]
+    rang_sans, _ = rangs(postes, a[:, sans], b[:, sans])
     return {"controle_ecart_max": ecarts, "reseaux_calcules": n1 + n2, "tous": bilan(rang, effectif),
             "premier_rang": bilan(rang, effectif, 1), "rang_median": float(np.median(rang)),
-            "sans_graphe": bilan(*rangs(postes, a[:, sans], b[:, sans])),
+            "sans_graphe": bilan(rang_sans, effectif), "apport_graphe": ecart_apparie(rang, rang_sans),
             "coequipiers": coequipiers_retrouves(postes, [{c["club_sb_id"] for c in x if c["minutes"]} for x in d["clubs"]], a, b),
             "par_poste": {q: bilan(rang[postes == q], effectif[postes == q]) for q in sorted(set(postes))}}
 
@@ -310,6 +319,10 @@ def main():
              "Un rapport supérieur à 1 montre la part de ressemblance due à l'équipe.", "",
              "| Mesure | Joueurs | Part retrouvée [IC 95 %] | Hasard | Rapport au hasard [IC 95 %] |", "|---|---|---|---|---|",
              ligne_bilan("Coéquipiers dans les 10 premiers", stab["coequipiers"]), "",
+             "Exploratoire (ajouté avant la phase 5) : apport des scores de graphe, sur les mêmes joueurs : "
+             "**{:+.1f} points [{:+.1f} ; {:+.1f}]**".format(*[x * 100 for x in stab["apport_graphe"]["ecart"]])
+             + f" ; {stab['apport_graphe']['gagnes']} joueurs retrouvés en plus, {stab['apport_graphe']['perdus']} en moins.",
+             "Ces scores sont calculés dans le réseau de l'équipe : ils peuvent aussi porter une signature de l'équipe.", "",
              f"Rang médian : {stab['rang_median']:.0f}. Contrôle du recalcul sur la saison entière, plus grand écart avec "
              f"`player_value` : {max(stab['controle_ecart_max'].values()):.1e}.", "",
              "## Cinq exemples (sans filtre)", "", "Entre parenthèses : valeur du joueur choisi / valeur du voisin.", "",
