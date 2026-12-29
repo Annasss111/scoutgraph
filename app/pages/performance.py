@@ -6,6 +6,7 @@ Exigence EF1 : Classer les joueurs par poste et par championnat selon leurs stat
 
 from __future__ import annotations
 
+import base64
 import os
 from pathlib import Path
 
@@ -24,14 +25,13 @@ st.set_page_config(
     layout="wide",
 )
 
-STATSBOMB_BADGE_HTML = """
-<div style="display:flex;align-items:center;gap:12px;padding:10px 14px;border-radius:8px;
+# Logo officiel, sans modification. Kit média : https://statsbomb.com/media-pack/
+LOGO = base64.b64encode((ROOT / "app" / "assets" / "hudl-statsbomb-logo-reversed.png").read_bytes()).decode()
+
+STATSBOMB_BADGE_HTML = f"""
+<div style="display:flex;align-items:center;gap:16px;padding:10px 14px;border-radius:8px;
             background:#111827;border:1px solid #374151;margin-top:8px;">
-  <svg width="34" height="34" viewBox="0 0 40 40" xmlns="http://www.w3.org/2000/svg">
-    <circle cx="20" cy="20" r="18" fill="#E11D48"/>
-    <path d="M12 25 L20 10 L28 25 Z" fill="#FFFFFF"/>
-    <circle cx="20" cy="22" r="3" fill="#111827"/>
-  </svg>
+  <a href="https://statsbomb.com/media-pack/" target="_blank"><img src="data:image/png;base64,{LOGO}" alt="Hudl Statsbomb" width="180"></a>
   <div style="color:#F9FAFB;font-size:13px;">
     <strong>Source des données événementielles :</strong>
     StatsBomb Open Data (Saison 2015/2016) —

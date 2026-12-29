@@ -41,7 +41,3 @@ environnement neuf ([compte rendu](preuves/demarrage_zero.md)).
 | Trois cas analysés | **Non fait** | Aucun document trouvé dans les branches | Rédiger les trois cas | 3 |
 | Comparaison à la référence | **Fait** | [modeles.md](lot4_resultats/modeles.md) : R² 0,759 contre 0,229 | - | 4 |
 | 30 questions | **Fait** | [assistant.md](lot4_resultats/assistant.md) : 70 % [52 ; 83] | - | 4 |
-
-## Autres points à régler
-
-- **Logo StatsBomb** (lot 1) : les conditions demandent le logo officiel. La page Performance affiche un dessin fait pour le projet.

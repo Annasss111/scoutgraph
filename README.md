@@ -38,7 +38,7 @@ Les champs des collections sont décrits dans [docs/data_contracts.md](docs/data
 
 | Source | Usage | Conditions |
 |---|---|---|
-| [StatsBomb Open Data](https://github.com/hudl/open-data) (Hudl) | matchs, compositions, événements 2015/2016 | citer StatsBomb et afficher son logo pour toute publication ; texte complet dans le `LICENSE.pdf` du dépôt |
+| [StatsBomb Open Data](https://github.com/hudl/open-data) (Hudl) | matchs, compositions, événements 2015/2016 | citer StatsBomb et afficher son logo ([kit média](https://statsbomb.com/media-pack/)) pour toute publication ; texte complet dans le `LICENSE.pdf` du dépôt |
 | [transfermarkt-datasets](https://github.com/dcaribou/transfermarkt-datasets) | joueurs, clubs, valeurs, transferts, apparitions | dépôt sous CC0 1.0 ; les données viennent de Transfermarkt |
 | Qwen2.5-Coder 7B Instruct | assistant | Apache 2.0 |
 
