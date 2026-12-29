@@ -1,0 +1,22 @@
+$ python docs/preuves/change_stream.py   (environnement de test, 10 matchs, 29/12/2026)
+Joueur : Cristiano Ronaldo dos Santos Aveiro {'sb_id': 5207, 'club_sb_id': 220, 'season': '2015/2016'}, buts dans MongoDB : 2
+
+  sync  : En écoute sur player_season (Ctrl+C pour arrêter)
+
+MongoDB : goals -> 3
+  avant : {'joueur': 'Cristiano Ronaldo', 'buts': 2}
+  après : {'joueur': 'Cristiano Ronaldo', 'buts': 3} délai 31 ms
+
+MongoDB : goals -> 7
+  avant : {'joueur': 'Cristiano Ronaldo', 'buts': 3}
+  après : {'joueur': 'Cristiano Ronaldo', 'buts': 7} délai 22 ms
+
+20 modifications de suite : délai médian 20 ms, maximum 43 ms
+
+sync arrêté, puis MongoDB : goals -> 200
+  Neo4j : {'joueur': 'Cristiano Ronaldo', 'buts': 119}
+  sync  : En écoute sur player_season (Ctrl+C pour arrêter)
+  Neo4j après relance de sync : {'joueur': 'Cristiano Ronaldo', 'buts': 200}
+
+Remise à la valeur de départ : MongoDB 2, Neo4j {'joueur': 'Cristiano Ronaldo', 'buts': 2}
+Relations SEASON_STATS : 4 (seules les lignes modifiées sont copiées, pas l'existant)

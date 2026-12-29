@@ -94,3 +94,49 @@ Alignées sur la même convention `tm_id` / `club_tm_id` :
 | `tm_transfers` | `(tm_id, transfer_date, from_club_id, to_club_id)` | `tm_id`, `transfer_date` (BSON Date), `transfer_season`, `from_club_id`, `to_club_id`, `transfer_fee`, `market_value_in_eur` |
 | `tm_games` | `tm_game_id` | `tm_game_id`, `competition_id`, `season`, `date` (BSON Date), `home_club_id`, `away_club_id` |
 | `tm_appearances` | `appearance_id` | `appearance_id`, `tm_game_id`, `tm_id`, `club_tm_id`, `competition_id`, `date` (BSON Date), `minutes_played`, `goals`, `assists` |
+
+---
+
+## 5. Collections du lot 4 (Anas)
+
+### `player_value` (base principale, clé unique `(sb_id, season)`)
+
+Écrite par `python -m lot4.model` : 1 255 joueurs de champ à 900 minutes ou plus, une ligne par joueur, clubs regroupés.
+
+| Champ | Type | Description |
+| :--- | :--- | :--- |
+| `sb_id`, `tm_id` | `int` | Identifiants StatsBomb et Transfermarkt |
+| `season` | `str` | `"2015/2016"` |
+| `nom`, `poste`, `club_name`, `competition` | `str` | Poste parmi six ; club et championnat : ceux du plus grand nombre de minutes |
+| `clubs` | `list` | Un objet par club : `club_sb_id`, `club_name`, `competition`, `minutes`, `dernier_match` (texte `AAAA-MM-JJ`) |
+| `age`, `age_revolu` | `float`, `int` | Âge au 30/06/2016 |
+| `minutes` | `float` | Minutes de la saison, tous clubs |
+| `valeur_reelle_eur`, `date_valeur` | `int`, `date` | Dernière valeur Transfermarkt au 30/06/2016 |
+| `valeur_estimee_eur`, `estimee_basse_eur`, `estimee_haute_eur` | `int` | Estimation hors échantillon et fourchette (percentiles 10 et 90 des erreurs) |
+| `ecart_log`, `rang` | `float`, `int` | log(estimée) - log(réelle) ; rang 1 = écart le plus élevé |
+| `sous_evalue` | `bool` | Parmi les 20 % d'écarts les plus élevés |
+| `confirme_sans_equipe` | `bool` | Aussi parmi les 20 % sans les points par match de l'équipe (M2) |
+| `ecart_log_m0`, `rang_m0`, `ecart_log_m2`, `rang_m2` | `float`, `int` | Mêmes mesures pour les modèles M0 et M2 |
+| `stats` | `object` | 12 mesures : 9 par 90 minutes, précision des passes, PageRank et intermédiarité relatifs à l'équipe |
+| `historique` | `list` | Valeurs jusqu'au 30/06/2016 : `date`, `valeur_eur` |
+| `a_posteriori` | `object` | Valeurs de l'été 2016 et de juin 2018. Contrôle et affichage seulement, **jamais une variable du modèle** |
+| `version_modele` | `str` | `"M3 boosting v1"` |
+
+### `scoutgraph_search.player_profile` (service de recherche séparé, port 27018)
+
+Écrite par `python -m lot4.profils` à partir de `player_value`. Aucune donnée de cette base n'est unique : elle peut être reconstruite.
+
+| Champ | Type | Description |
+| :--- | :--- | :--- |
+| `sb_id`, `season`, `nom`, `poste` | `int`, `str` | Joueur |
+| `vecteur` | `list` de 12 `float` | Mesures de `stats`, centrées et réduites par poste |
+| `valeur_2016_eur`, `age_revolu`, `championnats` | `int`, `int`, `list` | Filtres de la recherche |
+| `empreinte` | `str` | Empreinte de `player_value` : la page ignore des profils périmés |
+
+Index : `profil_cosinus` (`vectorSearch`, 12 dimensions, cosinus, filtres sur `sb_id`, `poste`, `valeur_2016_eur`, `age_revolu`, `championnats`).
+
+### Modification d'une collection partagée
+
+`python -m lot4.corrections` modifie deux lignes de `player_map` (`method = "correction_lot4"`). À relancer après `build_player_map.py`.
+
+L'assistant n'écrit dans aucune base.

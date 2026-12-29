@@ -1,0 +1,53 @@
+2681 lignes joueur-club ; 402 à 0 minute exclues ; 2279 vérifiées.
+Matchs reliés utilisés : 1517. Seuil 0.8, écart 0.1.
+
+Toutes les lignes ayant joué : 2279 lignes
+   confirmé 2170, contredit 0, lien manquant 9, ambigu 84, impossible 16
+   Précision (cas décidables) : 2170/2170 = 100.00% [99.82% ; 100.00%]
+   Rappel (cas décidables)    : 2170/2179 = 99.59% [99.22% ; 99.78%]
+   Ambigus ou impossibles     : 100/2279 = 4.39% [3.62% ; 5.31%]
+
+900 minutes ou plus : 1347 lignes
+   confirmé 1268, contredit 0, lien manquant 0, ambigu 78, impossible 1
+   Précision (cas décidables) : 1268/1268 = 100.00% [99.70% ; 100.00%]
+   Rappel (cas décidables)    : 1268/1268 = 100.00% [99.70% ; 100.00%]
+   Ambigus ou impossibles     : 79/1347 = 5.86% [4.73% ; 7.25%]
+
+Échantillon de 200 (graine 42), lignes ayant joué : 174 lignes
+   confirmé 166, contredit 0, lien manquant 0, ambigu 7, impossible 1
+   Précision (cas décidables) : 166/166 = 100.00% [97.74% ; 100.00%]
+   Rappel (cas décidables)    : 166/166 = 100.00% [97.74% ; 100.00%]
+   Ambigus ou impossibles     : 8/174 = 4.60% [2.35% ; 8.81%]
+
+Sensibilité aux réglages (toutes les lignes)
+   seuil 0.70, écart 0.10 : confirmé 2172, ambigu 84, impossible 14, lien manquant 9
+   seuil 0.90, écart 0.10 : confirmé 2155, ambigu 84, impossible 31, lien manquant 9
+   seuil 0.80, écart 0.05 : confirmé 2224, ambigu 30, impossible 16, lien manquant 9
+   seuil 0.80, écart 0.20 : confirmé 1936, ambigu 318, impossible 16, lien manquant 9
+
+Par méthode de rapprochement
+   correction_lot4 : confirmé 2
+   exact_club_name : confirmé 1270, ambigu 57, impossible 12
+   exact_nickname_club : confirmé 786, ambigu 26, impossible 3
+   fuzzy_token_club_nat : confirmé 112, lien manquant 2, ambigu 1, impossible 1
+   none : lien manquant 7
+
+Contrôle avec des liens volontairement faux (ajouté après le premier calcul) : contredit 2170, ambigu 84, impossible 16
+Ambigus dont le lien est le meilleur candidat : 80/84
+
+Contredits : 0
+
+Non reliés ayant joué : 9
+   Rafael Márquez Álvarez | Hellas Verona | 807 min, 9 matchs | lien manquant | lien : aucun | meilleurs : Rafa Márquez (2904) 0.99 ; Jacopo Sala (96806) 0.50
+   Samuel García Sánchez | Villarreal | 806 min, 16 matchs | lien manquant | lien : aucun | meilleurs : Samu García (208890) 1.00 ; Mario Gaspar (73250) 0.35
+   Timothy Michael Krul | Newcastle United | 754 min, 8 matchs | lien manquant | lien : aucun | meilleurs : Tim Krul (33027) 1.00 ; Massadio Haïdara (170929) 0.69
+   Alexandre Dimitri Song-Billong | West Ham United | 686 min, 12 matchs | lien manquant | lien : aucun | meilleurs : Alex Song (27394) 1.00 ; Enner Valencia (139503) 0.39
+   Bradley Shaun Smith | Liverpool | 312 min, 4 matchs | lien manquant | lien : aucun | meilleurs : Brad Smith (175745) 0.98 ; Danny Ward (203026) 0.55
+   Guangtai Jiang | Everton | 312 min, 5 matchs | lien manquant | lien : aucun | meilleurs : Tyias Browning (156934) 1.00 ; Steven Naismith (12763) 0.53
+   Samuel Mark Byram | West Ham United | 303 min, 4 matchs | lien manquant | lien : aucun | meilleurs : Sam Byram (236953) 1.00 ; Alex Song (27394) 0.22
+   Assane Demoya Gnoukouri | Inter Milan | 60 min, 2 matchs | lien manquant | lien : aucun | meilleurs : Alassane Traoré (336704) 1.00 ; Hernanes (52897) 0.53
+   Javier Hernández Balcázar | Manchester United | 27 min, 1 matchs | lien manquant | lien : aucun | meilleurs : Chicharito (50935) 1.00 ; Adnan Januzaj (177847) 0.18
+
+Douteux : ambigu ou impossible, avec un lien sous 0.5 ou à plus de 0.1 du meilleur : 2
+   Markel Susaeta Laskurain | Athletic Club | 1958 min, 28 matchs | impossible | lien : Markel Susaeta (54245) score 0.00 | meilleurs : Aritz Aduriz (29124) 0.65 ; Mikel San José (52469) 0.63
+   Rushian Hepburn-Murphy | Aston Villa | 6 min, 1 matchs | impossible | lien : Rushian Hepburn-Murphy (314237) score 0.00 | meilleurs : Kevin Toner (265132) 0.13 ; Mark Bunn (49319) 0.05

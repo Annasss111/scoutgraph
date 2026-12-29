@@ -1,0 +1,18 @@
+{
+  "joueurs": [
+    {
+      "sb_id": 6802, "club_sb_id": 209, "season": "2015/2016", "tm_id": 175446,
+      "motif": "Jonathan Castro Otto est Jonny Otto (36 matchs des deux côtés), et non Jonathan Vila (44859), sans apparition en 2015/2016."
+    },
+    {
+      "sb_id": 6559, "club_sb_id": 223, "season": "2015/2016", "tm_id": 126625,
+      "motif": "Juan Carlos Pérez López est Juankar : 19 matchs, 1 but et 2 passes décisives des deux côtés à Málaga."
+    }
+  ],
+  "dates_naissance": [
+    {
+      "tm_id": 79642, "nom": "Shinji Okazaki", "date": "1986-04-16",
+      "source": "https://en.wikipedia.org/wiki/Shinji_Okazaki (même date sur https://global.espn.com/football/player/bio/_/id/117630/shinji-okazaki)"
+    }
+  ]
+}

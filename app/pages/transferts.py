@@ -287,6 +287,8 @@ def main() -> None:
     c3.metric("Volume total", f"{kpis['total_volume_b']:.2f} Md€")
     c4.metric("Joueurs valorisés 2016 & 2018", f"{kpis['players_both']:,}")
 
+    st.caption("Source incomplète : aucun transfert pour 61 % des joueurs ayant joué sur la période. Les totaux sont des minimums.")
+
     tab_flows, tab_paths, tab_values = st.tabs(
         ["Flux de transferts", "Chemins joueur → club", "Valeurs marchandes (2015–2018)"]
     )
