@@ -158,3 +158,11 @@ Le calcul exact « suffit » si sa médiane est sous 50 ms, seuil imperceptible 
 Robert Huth. Sans filtre, 10 voisins chacun, tous publiés, y compris les mauvais. Attentes : Özil, des créateurs
 (passes clés, passes décisives) ; Mahrez, des ailiers dribbleurs et buteurs ; Kanté, des récupérateurs (tacles, interceptions) ;
 Alves, des latéraux offensifs très impliqués dans le jeu ; Huth, des défenseurs qui passent peu.
+
+**29/12/2026, après lecture des résultats : deux précisions, aucune mesure prévue n'est modifiée.**
+
+- Contrôle du recalcul : une première version comparait les scores de graphe de `player_value` (réseau de toute la saison de
+  l'équipe) à ceux du réseau limité aux matchs du joueur. Les deux diffèrent par définition. Le contrôle utilise maintenant
+  le réseau complet. Les profils des deux moitiés suivent toujours la règle prévue.
+- Ajout exploratoire : part des coéquipiers du même poste retrouvés dans les 10 premiers, comparée au hasard, pour estimer
+  la ressemblance due à l'équipe.
