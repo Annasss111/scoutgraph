@@ -240,9 +240,11 @@ def libelle(index, genre, cle):
     return ", ".join(str(x) for x in (j["nom"], j["club"], f"né le {j['naissance']}" if j["naissance"] else None) if x)
 
 
-def parametres(index, r):
-    """(paramètres Cypher, lignes qui les décrivent au modèle)"""
+def parametres(index, r, question):
+    """(paramètres Cypher, lignes qui les décrivent au modèle). Les identifiants de PASSED_TO ne sont donnés que pour une
+    question sur les passes : sinon ils poussent le modèle vers cette relation."""
     p, lignes, n = {}, [], defaultdict(int)
+    passes = bool(re.search(r"\bpasses?\b(?! decisives?)|\bpasseurs?\b", norme(question)))
     for e in r["entites"]:
         n[e["type"]] += 1
         nom = f"{e['type']}{n[e['type']]}"
@@ -254,7 +256,7 @@ def parametres(index, r):
         elif e["type"] == "club":
             p[nom] = e["id"]
             lignes.append(f"${nom} : {index.clubs[e['id']]['nom']} -> (:Club {{club_tm_id: ${nom}}})")
-            if e["id"] in index.liens:
+            if passes and e["id"] in index.liens:
                 p[nom + "_passes"] = index.liens[e["id"]]
                 lignes.append(f"${nom}_passes : même club, seulement pour [:PASSED_TO {{club_sb_id: ${nom}_passes}}]")
         else:
@@ -264,8 +266,10 @@ def parametres(index, r):
         p[f"pays{i}"] = pays
         lignes.append(f"$pays{i} : {pays} -> (:Player {{country_of_citizenship: $pays{i}}})")
     for i, a in enumerate(r["saisons"], 1):
-        p |= {f"saison{i}": a, f"saison{i}_transfert": f"{a % 100:02d}/{(a + 1) % 100:02d}", f"saison{i}_passes": f"{a}/{a + 1}"}
+        p |= {f"saison{i}": a, f"saison{i}_transfert": f"{a % 100:02d}/{(a + 1) % 100:02d}"}
         lignes += [f"$saison{i} : saison {a}/{a + 1} -> [:PLAYED_FOR {{season: $saison{i}}}]",
-                   f"$saison{i}_transfert : même saison -> (:Transfer {{season: $saison{i}_transfert}})",
-                   f"$saison{i}_passes : même saison -> [:PASSED_TO {{season: $saison{i}_passes}}]"]
+                   f"$saison{i}_transfert : même saison -> (:Transfer {{season: $saison{i}_transfert}})"]
+        if passes:
+            p[f"saison{i}_passes"] = f"{a}/{a + 1}"
+            lignes.append(f"$saison{i}_passes : même saison -> [:PASSED_TO {{season: $saison{i}_passes}}]")
     return p, lignes

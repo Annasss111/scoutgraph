@@ -92,11 +92,24 @@ def simple(v):
     return v if v is None or isinstance(v, (int, float, str)) else str(v)
 
 
-def executer(session, cypher, parametres=None):
+def verifier_proprietes(cypher, proprietes):
+    """Une propriété peut exister ailleurs dans la base : Neo4j ne dit rien et renvoie un résultat vide ou faux.
+    proprietes : {label ou relation: noms de propriétés}"""
+    t = sans_textes(cypher)
+    types = dict(re.findall(r"[(\[]\s*(\w+)\s*:\s*(\w+)", t))
+    utilisees = [(types[v], p) for v, p in re.findall(r"\b(\w+)\.(\w+)", t) if v in types]
+    utilisees += [(k, p) for k, bloc in re.findall(r":\s*(\w+)\s*\{([^}]*)\}", t) for p in re.findall(r"(\w+)\s*:", bloc)]
+    for k, p in utilisees:
+        if k in proprietes and p not in proprietes[k]:
+            raise Inconnu(f"{k} n'a pas de propriété {p}. Propriétés de {k} : {', '.join(proprietes[k]) or 'aucune'}.")
+
+
+def executer(session, cypher, parametres=None, proprietes=None):
     """(colonnes, lignes, coupé) après les trois contrôles. session : ouverte avec default_access_mode="READ"."""
     cypher, parametres = cypher.strip().removesuffix(";"), parametres or {}
     verifier_texte(cypher)
     verifier_plan(session, cypher, parametres)
+    verifier_proprietes(cypher, proprietes or {})
     resultat = session.run(Query(cypher, timeout=DELAI), parametres)
     lignes = resultat.fetch(LIGNES_MAX + 1)
     colonnes = resultat.keys()

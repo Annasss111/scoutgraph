@@ -11,7 +11,7 @@ import requests
 from neo4j.exceptions import ClientError, Neo4jError
 
 from lot4.assistant import noms, securite
-from lot4.assistant.prompt import REFUS, consigne
+from lot4.assistant.prompt import REFUS, consigne, lire_proprietes
 
 GRAINE = 42
 
@@ -64,7 +64,8 @@ def repondre(session, index, schema, question, choix=None):
         rep["ambigus"] = r["ambigus"]
         return fin("choix", "Plusieurs possibilités pour ce nom : choisis la bonne.")
     rep["noms"] = [f"{e['mention']} = {noms.libelle(index, e['type'], e['id'])}" for e in r["entites"]]
-    rep["parametres"], lignes = noms.parametres(index, r)
+    rep["parametres"], lignes = noms.parametres(index, r, question)
+    proprietes = lire_proprietes(schema)
 
     messages = consigne(schema, question, lignes)
     for essai in (1, 2):
@@ -75,7 +76,7 @@ def repondre(session, index, schema, question, choix=None):
             return fin("refus", "Cette information n'est pas dans la base.")
         rep["cypher"] = extraire(texte)
         try:
-            rep["colonnes"], rep["lignes"], rep["coupe"] = securite.executer(session, rep["cypher"], rep["parametres"])
+            rep["colonnes"], rep["lignes"], rep["coupe"] = securite.executer(session, rep["cypher"], rep["parametres"], proprietes)
             return fin("ok", phrase(rep))
         except securite.Refus as e:
             return fin("bloque", f"Requête refusée par le contrôle de sécurité : {e}.")
@@ -92,7 +93,8 @@ def repondre(session, index, schema, question, choix=None):
             suite = "Corrige la requête."
         rep["erreurs"].append(erreur)
         messages = messages + [{"role": "assistant", "content": rep["cypher"]},
-                               {"role": "user", "content": f"Neo4j signale : {erreur[:600]}\n{suite} Réponds par la requête seule."}]
+                               {"role": "user", "content": f"Neo4j signale : {erreur[:600]}\n{suite}\n"
+                f"Paramètres disponibles, aucun autre : {', '.join('$' + p for p in rep['parametres']) or 'aucun'}. Réponds par la requête seule."}]
     return fin(statut, message)
 
 

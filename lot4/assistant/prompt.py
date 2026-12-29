@@ -1,5 +1,7 @@
 """Schéma lu dans la base, règles et exemples donnés au modèle."""
-VERSION = "v2"
+import re
+
+VERSION = "v3"
 REFUS = "PAS_DANS_LA_BASE"
 
 REGLES = """Tu traduis une question en français en UNE requête Cypher pour Neo4j 5.
@@ -8,6 +10,7 @@ Réponds par la requête seule, sans explication.
 Règles :
 - Utilise uniquement les labels, relations et propriétés du schéma. Respecte le sens des flèches.
 - N'utilise que les relations nécessaires à la question : une relation en trop multiplie les lignes et fausse les sommes.
+- Utilise seulement les paramètres listés sous la question. Pas de saison ni de club listé : pas de filtre de saison ni de club.
 - Une comparaison (>, >=, <) s'écrit dans WHERE, jamais entre accolades.
 - Lecture seule : MATCH, WHERE, WITH, RETURN, ORDER BY, LIMIT.
 - Un nom reconnu est fourni en paramètre ($joueur1, $club1...) : utilise le paramètre, n'écris jamais le nom.
@@ -24,7 +27,8 @@ Pièges de cette base :
 - Transfer.date est un texte 'AAAA-MM-JJ' : compare avec des textes. Transfer.season est un texte court.
 - Vendre = FROM le club, acheter = TO le club.
 - Nombre minimum de liens : MATCH ch = shortestPath((a)-[:TEAMMATE*..6]-(b)) RETURN length(ch). Longueur toujours limitée à 6.
-  Pour suivre plusieurs types de relations : [:TYPE1|TYPE2*..6], sans flèche.
+  Trouve d'abord a et b avec leur identifiant : MATCH (a:Player {...}), (b:Club {...}). Un joueur atteint un club par PLAYED_FOR :
+  pour suivre plusieurs types de relations, écris [:TEAMMATE|PLAYED_FOR*..6], sans flèche.
 - Trie seulement avec ORDER BY ... DESC, et ajoute LIMIT si la question demande un nombre de résultats."""
 
 # Aucun exemple ne reprend une question de test ou de mise au point.
@@ -85,6 +89,18 @@ def lire_schema(session):
         motif = f"()-[x:{r['t']}]->()"
         lignes += [f"  {k} : {valeurs(motif, k)}" for k in sorted({k for cles in r["k"] for k in cles})]
     return "\n".join(lignes)
+
+
+def lire_proprietes(schema):
+    """{label ou relation: propriétés}, relu dans le texte du schéma"""
+    props, cle = {}, None
+    for ligne in schema.splitlines():
+        if m := re.match(r"\(:\w+\)-\[:(\w+)\]|\(:(\w+)\)$", ligne):
+            cle = m[1] or m[2]
+            props[cle] = []
+        elif cle and (m := re.match(r"  (\w+) :", ligne)):
+            props[cle].append(m[1])
+    return props
 
 
 def demande(question, noms):
