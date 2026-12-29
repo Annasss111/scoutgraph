@@ -1,5 +1,5 @@
 """Schéma lu dans la base, règles et exemples donnés au modèle."""
-VERSION = "v1"
+VERSION = "v2"
 REFUS = "PAS_DANS_LA_BASE"
 
 REGLES = """Tu traduis une question en français en UNE requête Cypher pour Neo4j 5.
@@ -7,18 +7,24 @@ Réponds par la requête seule, sans explication.
 
 Règles :
 - Utilise uniquement les labels, relations et propriétés du schéma. Respecte le sens des flèches.
+- N'utilise que les relations nécessaires à la question : une relation en trop multiplie les lignes et fausse les sommes.
+- Une comparaison (>, >=, <) s'écrit dans WHERE, jamais entre accolades.
 - Lecture seule : MATCH, WHERE, WITH, RETURN, ORDER BY, LIMIT.
 - Un nom reconnu est fourni en paramètre ($joueur1, $club1...) : utilise le paramètre, n'écris jamais le nom.
 - Si l'information demandée n'est pas dans le schéma, réponds exactement : PAS_DANS_LA_BASE
 
 Pièges de cette base :
 - PLAYED_FOR a une ligne par joueur, club et saison : pour un total par joueur, WITH p, sum(r.goals) AS buts, puis filtre avec WHERE.
+- Buts, passes décisives, matchs et minutes sont dans PLAYED_FOR : r.goals, r.assists, r.appearances, r.minutes.
+- PASSED_TO sert seulement aux passes entre deux joueurs. Il ne touche jamais un Club : filtre le club avec club_sb_id.
 - TEAMMATE n'a pas de sens : écris -[:TEAMMATE]- sans flèche. Deux joueurs peuvent avoir un lien par club : utilise DISTINCT ou sum.
 - PASSED_TO va du passeur vers le receveur : (passeur)-[r:PASSED_TO]->(receveur), nombre de passes : sum(r.passes).
 - Transfer est un nœud : (t:Transfer)-[:OF]->(joueur), (t)-[:FROM]->(club vendeur), (t)-[:TO]->(club acheteur).
 - transfer_fee est en euros : 40 millions = 40000000. 0 = gratuit ou prêt, null = montant inconnu.
 - Transfer.date est un texte 'AAAA-MM-JJ' : compare avec des textes. Transfer.season est un texte court.
-- Un chemin a toujours une longueur maximale : *..6.
+- Vendre = FROM le club, acheter = TO le club.
+- Nombre minimum de liens : MATCH ch = shortestPath((a)-[:TEAMMATE*..6]-(b)) RETURN length(ch). Longueur toujours limitée à 6.
+  Pour suivre plusieurs types de relations : [:TYPE1|TYPE2*..6], sans flèche.
 - Trie seulement avec ORDER BY ... DESC, et ajoute LIMIT si la question demande un nombre de résultats."""
 
 # Aucun exemple ne reprend une question de test ou de mise au point.
@@ -40,6 +46,10 @@ EXEMPLES = [
       "$saison1_transfert : même saison -> (:Transfer {season: $saison1_transfert})"],
      "MATCH (p:Player)<-[:OF]-(t:Transfer {season: $saison1_transfert})-[:TO]->(:Club {club_tm_id: $club1}), (t)-[:FROM]->(v:Club) "
      "WHERE t.transfer_fee > 0 RETURN p.name AS joueur, v.name AS vendeur, t.transfer_fee AS montant ORDER BY montant DESC LIMIT 1"),
+    ("Quels clubs ont vendu au moins 5 joueurs pour plus de 10 millions d'euros chacun en 2016/2017 ?",
+     ["$saison1_transfert : même saison -> (:Transfer {season: $saison1_transfert})"],
+     "MATCH (t:Transfer {season: $saison1_transfert})-[:FROM]->(c:Club) WHERE t.transfer_fee > 10000000 "
+     "WITH c, count(t) AS ventes WHERE ventes >= 5 RETURN c.name AS club, ventes"),
     ("Combien de matchs Philipp Lahm et Manuel Neuer ont-ils joués ensemble ?",
      ["$joueur1 : Philipp Lahm -> (:Player {tm_id: $joueur1})", "$joueur2 : Manuel Neuer -> (:Player {tm_id: $joueur2})"],
      "MATCH (:Player {tm_id: $joueur1})-[r:TEAMMATE]-(:Player {tm_id: $joueur2}) RETURN sum(r.shared_games) AS matchs"),

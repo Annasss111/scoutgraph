@@ -323,5 +323,337 @@
     "secondes": 0.37995999999839114
    }
   ]
+ },
+ {
+  "date": "2026-12-29T01:28:11",
+  "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
+  "prompt": "v2",
+  "commit": "01b1e44",
+  "score": 7,
+  "sorties": [
+   {
+    "repetition": 1,
+    "id": "D1",
+    "categorie": "simple",
+    "reussi": false,
+    "statut": "ok",
+    "message": "Résultat : passes = 0.",
+    "cypher": "MATCH (p:Player {tm_id: $joueur1})-[r:PASSED_TO]->(:Player)-[r2:PLAYED_FOR {season: $saison1}]->(:Club) WHERE r.season = $saison1 RETURN sum(r.passes) AS passes",
+    "parametres": {
+     "joueur1": 50202,
+     "saison1": 2016,
+     "saison1_transfert": "16/17",
+     "saison1_passes": "2016/2017"
+    },
+    "noms": [
+     "Eden Hazard = Eden Hazard, Chelsea FC, né le 1991-01-07"
+    ],
+    "lignes": [
+     [
+      0
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 2.6787827000007383
+   },
+   {
+    "repetition": 1,
+    "id": "D2",
+    "categorie": "simple",
+    "reussi": true,
+    "statut": "ok",
+    "message": "Résultat : date de naissance = 1993-07-28.",
+    "cypher": "MATCH (p:Player {tm_id: $joueur1}) RETURN p.date_of_birth AS date_de_naissance",
+    "parametres": {
+     "joueur1": 132098
+    },
+    "noms": [
+     "Harry Kane = Harry Kane, Tottenham Hotspur, né le 1993-07-28"
+    ],
+    "lignes": [
+     [
+      "1993-07-28"
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 0.7900822000010521
+   },
+   {
+    "repetition": 1,
+    "id": "D3",
+    "categorie": "simple",
+    "reussi": true,
+    "statut": "ok",
+    "message": "Résultat : clubs = 39.",
+    "cypher": "MATCH (c:Club)-[:IN_COMPETITION]->(comp:Competition {competition_id: $championnat1}) RETURN count(DISTINCT c) AS clubs",
+    "parametres": {
+     "championnat1": "IT1"
+    },
+    "noms": [
+     "Serie A = IT1"
+    ],
+    "lignes": [
+     [
+      39
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 1.0984611000021687
+   },
+   {
+    "repetition": 1,
+    "id": "D4",
+    "categorie": "filtre ou agrégation",
+    "reussi": true,
+    "statut": "ok",
+    "message": "6 résultats. Le premier : Sergio Agüero, 24.",
+    "cypher": "MATCH (p:Player {country_of_citizenship: $pays1})-[r:PLAYED_FOR {season: $saison1}]->(:Club) WHERE r.goals >= 10 RETURN p.name AS joueur, r.goals AS buts",
+    "parametres": {
+     "pays1": "Argentina",
+     "saison1": 2015,
+     "saison1_transfert": "15/16",
+     "saison1_passes": "2015/2016"
+    },
+    "noms": [],
+    "lignes": [
+     [
+      "Sergio Agüero",
+      24
+     ],
+     [
+      "Lionel Messi",
+      26
+     ],
+     [
+      "Gonzalo Higuaín",
+      36
+     ],
+     [
+      "Ángel Di María",
+      10
+     ],
+     [
+      "Mauro Icardi",
+      16
+     ],
+     [
+      "Paulo Dybala",
+      19
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 1.5338682000001427
+   },
+   {
+    "repetition": 1,
+    "id": "D5",
+    "categorie": "filtre ou agrégation",
+    "reussi": true,
+    "statut": "ok",
+    "message": "Résultat : joueur = Thiago Motta ; passes = 322.",
+    "cypher": "MATCH (a:Player)-[r:PASSED_TO]->(:Player {tm_id: $joueur1}) WITH a, sum(r.passes) AS passes RETURN a.name AS joueur, passes ORDER BY passes DESC LIMIT 1",
+    "parametres": {
+     "joueur1": 102558
+    },
+    "noms": [
+     "Marco Verratti = Marco Verratti, Paris Saint-Germain, né le 1992-11-05"
+    ],
+    "lignes": [
+     [
+      "Thiago Motta",
+      322
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 1.368507099999988
+   },
+   {
+    "repetition": 1,
+    "id": "D6",
+    "categorie": "filtre ou agrégation",
+    "reussi": false,
+    "statut": "ok",
+    "message": "Aucun résultat dans la base pour cette requête.",
+    "cypher": "MATCH (a:Player)-[r:PASSED_TO {club_sb_id: $club1_passes}]->(:Player) WHERE a.club_tm_id = $club1 RETURN a.name AS joueur, sum(r.passes) AS passes ORDER BY passes DESC LIMIT 3",
+    "parametres": {
+     "club1": 131,
+     "club1_passes": 217
+    },
+    "noms": [
+     "Barcelone = FC Barcelona"
+    ],
+    "lignes": [],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 1.5643811999980244
+   },
+   {
+    "repetition": 1,
+    "id": "D7",
+    "categorie": "transferts",
+    "reussi": false,
+    "statut": "erreur",
+    "message": "Le modèle n'a pas réussi à écrire une requête valide. Essaie de reformuler la question.",
+    "cypher": "MATCH (p:Player)<-[:OF]-(t:Transfer {season: $saison1_transfert})-[:TO]->(:Club {club_tm_id: $club1}), (t)-[:FROM]->(v:Club) WHERE t.transfer_fee > 40000000 RETURN p.name AS joueur, v.name AS vendeur, t.transfer_fee AS montant ORDER BY montant DESC",
+    "parametres": {
+     "club1": 31,
+     "club1_passes": 24
+    },
+    "noms": [
+     "Liverpool = Liverpool FC"
+    ],
+    "lignes": [],
+    "tentatives": 2,
+    "erreurs": [
+     "Expected parameter(s): saison1_transfert",
+     "Expected parameter(s): saison1_transfert"
+    ],
+    "secondes": 4.822503600000346
+   },
+   {
+    "repetition": 1,
+    "id": "D8",
+    "categorie": "transferts",
+    "reussi": false,
+    "statut": "ok",
+    "message": "Résultat : montant = 120 265 M€.",
+    "cypher": "MATCH (p:Player)-[r:PASSED_TO]->(:Player) WHERE r.club_sb_id = $club1_passes MATCH (t:Transfer {season: $saison1_transfert})-[:FROM]->(c:Club {club_tm_id: $club1}) RETURN sum(t.transfer_fee) AS montant",
+    "parametres": {
+     "club1": 162,
+     "club1_passes": 129,
+     "saison1": 2017,
+     "saison1_transfert": "17/18",
+     "saison1_passes": "2017/2018"
+    },
+    "noms": [
+     "Monaco = AS Monaco"
+    ],
+    "lignes": [
+     [
+      120265000000.0
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 2.3623862999957055
+   },
+   {
+    "repetition": 1,
+    "id": "D9",
+    "categorie": "transferts",
+    "reussi": true,
+    "statut": "ok",
+    "message": "Résultat : transferts inconnus = 155.",
+    "cypher": "MATCH (t:Transfer {season: $saison1_transfert}) WHERE t.transfer_fee IS NULL RETURN count(t) AS transferts_inconnus",
+    "parametres": {
+     "saison1": 2017,
+     "saison1_transfert": "17/18",
+     "saison1_passes": "2017/2018"
+    },
+    "noms": [],
+    "lignes": [
+     [
+      155
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 0.9736034000015934
+   },
+   {
+    "repetition": 1,
+    "id": "D10",
+    "categorie": "coéquipiers ou chemins",
+    "reussi": true,
+    "statut": "ok",
+    "message": "7 résultats. Le premier : Christian Eriksen, 135.",
+    "cypher": "MATCH (a:Player)-[r:TEAMMATE]-(:Player {tm_id: $joueur1}) WITH a, sum(r.shared_games) AS matchs WHERE matchs >= 100 RETURN a.name AS joueur, matchs",
+    "parametres": {
+     "joueur1": 132098
+    },
+    "noms": [
+     "Harry Kane = Harry Kane, Tottenham Hotspur, né le 1993-07-28"
+    ],
+    "lignes": [
+     [
+      "Christian Eriksen",
+      135
+     ],
+     [
+      "Mousa Dembélé",
+      106
+     ],
+     [
+      "Hugo Lloris",
+      131
+     ],
+     [
+      "Jan Vertonghen",
+      115
+     ],
+     [
+      "Heung-min Son",
+      105
+     ],
+     [
+      "Eric Dier",
+      128
+     ],
+     [
+      "Dele Alli",
+      111
+     ]
+    ],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 1.4219623999961186
+   },
+   {
+    "repetition": 1,
+    "id": "D11",
+    "categorie": "coéquipiers ou chemins",
+    "reussi": false,
+    "statut": "ok",
+    "message": "Aucun résultat dans la base pour cette requête.",
+    "cypher": "MATCH ch = shortestPath((a)-[:TEAMMATE*..6]-(b)) WHERE a.tm_id = $joueur1 AND b.club_tm_id = $club1 RETURN length(ch) AS liens_minimaux",
+    "parametres": {
+     "joueur1": 38593,
+     "club1": 631,
+     "club1_passes": 33
+    },
+    "noms": [
+     "Marek Hamsik = Marek Hamsik, SSC Napoli, né le 1987-07-27",
+     "Chelsea = Chelsea FC"
+    ],
+    "lignes": [],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 1.3698060999959125
+   },
+   {
+    "repetition": 1,
+    "id": "D12",
+    "categorie": "sans réponse",
+    "reussi": true,
+    "statut": "refus",
+    "message": "Cette information n'est pas dans la base.",
+    "cypher": null,
+    "parametres": {
+     "joueur1": 4072
+    },
+    "noms": [
+     "Peter Crouch = Peter Crouch, Stoke City, né le 1981-01-30"
+    ],
+    "lignes": [],
+    "tentatives": 1,
+    "erreurs": [],
+    "secondes": 0.45298449999972945
+   }
+  ]
  }
 ]
