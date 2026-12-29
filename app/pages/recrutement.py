@@ -14,6 +14,7 @@ from pymongo.errors import PyMongoError
 from lot3.common import mongo_db, neo4j_driver
 from lot4 import profils
 from lot4 import recrutement as r
+from lot4.assistant import evaluer, moteur, noms
 
 BLEU, GRIS, GRILLE = "#257de0", "#8a8a8a", "rgba(128,128,128,0.25)"
 SOURCES = ("Source des données de match : [StatsBomb Open Data](https://github.com/statsbomb/open-data) (Hudl), "
@@ -305,6 +306,100 @@ def bloc_fiabilite(df, f):
         "Les gardiens et les joueurs à moins de 900 minutes sont absents.")
 
 
+EXEMPLES = ["Combien de passes décisives Eden Hazard a-t-il données en 2016/2017 ?",
+            "Quels joueurs argentins ont marqué au moins 10 buts en 2015/2016, et combien ?",
+            "Quels joueurs Liverpool a-t-il achetés pour plus de 40 millions d'euros, et à quel prix ?",
+            "Quels joueurs ont joué au moins 100 matchs avec Harry Kane ?",
+            "Combien de clubs de Serie A y a-t-il dans la base ?"]
+
+
+@st.cache_resource(ttl=3600, show_spinner="Lecture du schéma et des noms…")
+def lire_assistant():
+    with graphe().session(default_access_mode="READ") as s:
+        return evaluer.ouvrir(s, base())
+
+
+def demander(question, choix=None):
+    """La réponse reste affichée quand la page se recharge."""
+    etat = st.session_state
+    etat.pop("assistant", None)
+    try:
+        index, schema = lire_assistant()
+        with graphe().session(default_access_mode="READ") as s, st.spinner("Écriture et contrôle de la requête…"):
+            etat["assistant"] = moteur.repondre(s, index, schema, question, choix)
+    except moteur.ModeleAbsent:
+        st.error("L'assistant n'est pas disponible : Ollama ne répond pas ou le modèle est absent. Démarrer Ollama, puis "
+                 f"`ollama pull {moteur.modele()}`. Les autres onglets fonctionnent sans lui.")
+    except (DriverError, Neo4jError):
+        graphe.clear()
+        st.error("Neo4j ne répond pas. Pour le démarrer : `docker compose up -d neo4j`.")
+
+
+def choisir_nom(rep):
+    index, _ = lire_assistant()
+    with st.form("choix_nom"):
+        choix = {a["mention"]: st.selectbox(f"« {a['mention']} » désigne", a["options"],
+                                            format_func=lambda i, t=a["type"]: noms.libelle(index, t, i)) for a in rep["ambigus"]}
+        if st.form_submit_button("Valider"):
+            demander(rep["question"], choix)
+            st.rerun()
+
+
+def reponse(rep):
+    st.markdown(f"**{rep['question']}**")
+    if rep["statut"] == "choix":
+        st.info(rep["message"])
+        choisir_nom(rep)
+        return
+    (st.success if rep["statut"] == "ok" and rep["lignes"] else st.warning)(rep["message"])
+    if rep["noms"]:
+        st.caption("Noms reconnus : " + " · ".join(rep["noms"]))
+    if rep["lignes"]:
+        t = pd.DataFrame(rep["lignes"], columns=rep["colonnes"])
+        st.dataframe(t, hide_index=True, width="stretch", column_config={
+            c: st.column_config.NumberColumn(f"{c} (€)", format="localized") for c in t if moteur.est_montant(c)})
+    if rep["cypher"]:
+        st.markdown("**Requête exécutée**" if rep["statut"] == "ok" else "**Requête non exécutée**")
+        st.code(rep["cypher"], language="cypher", wrap_lines=True)
+        if rep["parametres"]:
+            st.caption("Paramètres : " + " · ".join(f"${k} = {v}" for k, v in rep["parametres"].items() if f"${k}" in rep["cypher"]))
+        st.warning("Vérifiez la requête : l'assistant peut se tromper.")
+        if "Transfer" in rep["cypher"]:
+            st.caption("Transferts : la source ne contient que les joueurs encore actifs en 2023 ou après. Totaux et classements "
+                       "sont donc des minimums.")
+
+
+def assistant():
+    st.caption("Pose une question en français. Un modèle local écrit une requête Neo4j ; elle est contrôlée, puis exécutée en lecture seule.")
+    f = evaluer.lire_final()
+    if f:
+        t, x = f["taux"], f["par_repetition"]
+        st.markdown(f"**Fiabilité mesurée** : {f['reussies']} questions réussies sur {f['questions']}, soit {t[0] * 100:.0f} % "
+                    f"(intervalle à 95 % : {t[1] * 100:.0f} à {t[2] * 100:.0f} %), chacune posée {len(x)} fois.")
+    else:
+        st.markdown("**Fiabilité** : pas encore mesurée.")
+    with st.form("question_assistant"):
+        question = st.text_input("Question", max_chars=300, placeholder="Ex. : Quand est né Harry Kane ?")
+        if st.form_submit_button("Demander") and question.strip():
+            demander(question.strip())
+    st.caption("Exemples")
+    for i, (c, q) in enumerate(zip(st.columns(len(EXEMPLES)), EXEMPLES)):
+        if c.button(q, key=f"exemple{i}", width="stretch"):
+            demander(q)
+    if rep := st.session_state.get("assistant"):
+        reponse(rep)
+    st.markdown(
+        "**Ce que contient la base**\n"
+        "- **Championnats** : Premier League, La Liga, Serie A et Ligue 1. Un club est rattaché à un championnat dans la base, "
+        "même s'il n'y a pas joué chaque saison.\n"
+        "- **Période** : matchs et transferts de janvier 2015 à décembre 2018. Les saisons 2014/2015 et 2018/2019 sont donc "
+        "incomplètes. Passes entre joueurs : 2015/2016 seulement.\n"
+        "- **Coéquipiers** : au moins 3 matchs joués ensemble dans le même club, sur toute la période.\n"
+        "- **Transferts** : la source ne contient que les joueurs encore actifs en 2023 ou après (par exemple, Higuaín est absent). "
+        "Totaux et classements sont des minimums. Un montant de 0 veut dire gratuit ou prêt.\n"
+        "- **Absents** : salaires, contrats, blessures, cartons, entraîneurs, tailles.")
+
+
 def main():
     st.title("🎯 Recrutement — joueurs à examiner")
     st.caption("Lot 4 · MongoDB (`player_value`, `team_style`) et Neo4j (`PLAYED_FOR`) · Situation au 30 juin 2016")
@@ -323,10 +418,12 @@ def main():
             f"faible{signal}. Certaines valeurs 2016 datent de plusieurs mois : leur date est affichée.")
 
     choix = filtres(df)
-    onglets = st.tabs(["Classement", "Fiche joueur", "Profils similaires", "Fiabilité"])
+    onglets = st.tabs(["Classement", "Fiche joueur", "Profils similaires", "Assistant", "Fiabilité"])
     with onglets[2]:
         similaires(df)
     with onglets[3]:
+        assistant()
+    with onglets[4]:
         bloc_fiabilite(df, f)
     if choix.empty:
         for o in onglets[:2]:
