@@ -8,7 +8,8 @@ from unidecode import unidecode
 
 SAISON = "2015/2016"
 RESULTATS = Path(__file__).resolve().parent.parent / "docs" / "lot4_resultats"
-NB_STYLES_PROCHES = 10
+NB_STYLES_PROCHES = 10       # seuil du critère « style proche »
+NB_STYLES_AFFICHES = 5       # clubs affichés pour leur seul style
 CRITERES_STYLE = ["passes", "density", "top3_share", "reciprocity"]     # les mêmes que lot3.analyze
 
 STATS = {
@@ -122,8 +123,19 @@ def coequipiers(driver, tm_id):
         return session.run(COEQUIPIERS, tm_id=int(tm_id)).data()
 
 
-def clubs_compatibles(proximite, liens, noms, clubs_joueur, tm_vers_sb):
-    """Clubs au style proche ou ayant compté un coéquipier. D'abord ceux qui remplissent les deux critères."""
+def points_par_match(matchs):
+    """{club: points par match de la saison}"""
+    points, joues = {}, {}
+    for m in matchs:
+        ecart = m["home_score"] - m["away_score"]
+        for club, e in ((m["home_team_id"], ecart), (m["away_team_id"], -ecart)):
+            points[club] = points.get(club, 0) + (3 if e > 0 else 1 if e == 0 else 0)
+            joues[club] = joues.get(club, 0) + 1
+    return {c: points[c] / joues[c] for c in joues}
+
+
+def clubs_compatibles(proximite, liens, noms, clubs_joueur, tm_vers_sb, points):
+    """D'abord les clubs remplissant les deux critères, puis ceux avec un coéquipier, puis 5 au style proche."""
     exclus = {c["club_sb_id"] for c in clubs_joueur}
     amis = {}
     for lien in liens:
@@ -136,12 +148,13 @@ def clubs_compatibles(proximite, liens, noms, clubs_joueur, tm_vers_sb):
         proche = rang is not None and rang <= NB_STYLES_PROCHES
         if club in exclus or not (proche or connus):
             continue
-        lignes.append({"Club": nom, "Championnat": championnat, "Style proche": proche, "Rang de style": rang,
-                       "Coéquipiers 2015/2016": ", ".join(connus) or "–", "_criteres": proche + bool(connus)})
+        lignes.append({"Club": nom, "Championnat": championnat, "Points par match": points.get(club), "Style proche": proche, "Rang de style": rang,
+                       "Coéquipiers 2015/2016": ", ".join(connus) or "–", "_ordre": 0 if proche and connus else 1 if connus else 2})
     if not lignes:
         return pd.DataFrame()
-    return pd.DataFrame(lignes).sort_values(["_criteres", "Rang de style"], ascending=[False, True]).drop(
-        columns="_criteres").reset_index(drop=True)
+    t = pd.DataFrame(lignes).sort_values(["_ordre", "Rang de style"])
+    t = pd.concat([t[t["_ordre"] < 2], t[t["_ordre"] == 2].head(NB_STYLES_AFFICHES)])
+    return t.drop(columns="_ordre").reset_index(drop=True)
 
 
 def fiabilite():

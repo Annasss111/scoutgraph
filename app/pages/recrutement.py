@@ -39,7 +39,8 @@ def lire_donnees():
         {"$group": {"_id": "$club_sb_id", "nom": {"$first": "$club_name"}, "championnat": {"$first": "$competition"}}}])}
     styles = list(db.team_style.find({"season": r.SAISON}, {"_id": 0}))
     liens = {c["club_tm_id"]: c["club_sb_id"] for c in db.club_map.find({"status": "matched"})}
-    return r.charger(db), clubs, styles, liens
+    points = r.points_par_match(db.matches.find({"season": r.SAISON}))
+    return r.charger(db), clubs, styles, liens, points
 
 
 @st.cache_data(ttl=300)
@@ -124,7 +125,7 @@ def graphique_valeurs(historique):
     return fig
 
 
-def compatibles(j, clubs, styles, liens):
+def compatibles(j, clubs, styles, liens, points):
     st.subheader("Clubs compatibles : une piste, pas une prévision")
     actuel = r.club_actuel(j["clubs"])
     st.markdown(
@@ -134,6 +135,9 @@ def compatibles(j, clubs, styles, liens):
         f"principaux, réciprocité) ;\n"
         f"- **coéquipier 2015/2016** : un joueur ayant porté le même maillot cette saison a aussi joué dans ce club la "
         f"même saison. Les deux joueurs n'étaient pas forcément présents en même temps.\n\n"
+        f"Ordre : les deux critères, puis un coéquipier, puis {r.NB_STYLES_AFFICHES} clubs au style proche au maximum. "
+        f"Les points par match situent le niveau du club : {actuel['club_name']} en a pris "
+        f"{nombre(points[actuel['club_sb_id']], 2)}.\n\n"
         f"Les clubs du joueur cette saison sont exclus. Le budget et les besoins des clubs ne sont pas pris en compte.")
     amis = []
     try:
@@ -144,15 +148,16 @@ def compatibles(j, clubs, styles, liens):
     if not styles:
         st.info("Styles de jeu absents : lancer `python -m lot3.analyze`.")
     proximite = r.proximite_style(styles, actuel["club_sb_id"]) if styles else {}
-    table = r.clubs_compatibles(proximite, amis, clubs, j["clubs"], liens)
+    table = r.clubs_compatibles(proximite, amis, clubs, j["clubs"], liens, points)
     if table.empty:
         st.info("Aucun club ne remplit ces critères.")
     else:
         st.dataframe(table, hide_index=True, width="stretch", height="content", column_config={
+            "Points par match": st.column_config.NumberColumn(format="%.2f", help="Saison 2015/2016, en championnat."),
             "Rang de style": st.column_config.NumberColumn(help="1 = le club au style le plus proche.")})
 
 
-def fiche(df, choix, clubs, styles, liens):
+def fiche(df, choix, clubs, styles, liens, points):
     noms = {i: f"{n} — {r.texte_clubs(c)}" for i, n, c in zip(choix["sb_id"], choix["nom"], choix["clubs"])}
     sb_id = st.selectbox("Joueur (selon les filtres, par rang)", list(noms), format_func=noms.get)
     j = df[df["sb_id"] == sb_id].iloc[0]
@@ -185,7 +190,7 @@ def fiche(df, choix, clubs, styles, liens):
         st.caption("PageRank et intermédiarité mesurent la place du joueur dans le réseau de passes de son équipe. "
                    "Un percentile décrit un volume de jeu, pas une qualité.")
 
-    compatibles(j, clubs, styles, liens)
+    compatibles(j, clubs, styles, liens, points)
 
     with st.expander("Vérification a posteriori (inconnue d'un recruteur en juin 2016)", expanded=False):
         a = j["a_posteriori"]
@@ -231,7 +236,7 @@ def main():
     st.title("🎯 Recrutement — joueurs à examiner")
     st.caption("Lot 4 · MongoDB (`player_value`, `team_style`) et Neo4j (`PLAYED_FOR`) · Situation au 30 juin 2016")
     try:
-        df, clubs, styles, liens = lire_donnees()
+        df, clubs, styles, liens, points = lire_donnees()
     except PyMongoError:
         st.error("MongoDB ne répond pas. Pour le démarrer : `docker compose up -d mongodb`, puis recharger la page.")
         return
@@ -255,7 +260,7 @@ def main():
         with onglets[0]:
             classement(choix, len(df))
         with onglets[1]:
-            fiche(df, choix, clubs, styles, liens)
+            fiche(df, choix, clubs, styles, liens, points)
 
 
 main()

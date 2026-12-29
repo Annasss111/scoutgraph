@@ -82,12 +82,15 @@ def test_clubs_compatibles():
     liens = [{"club_tm_id": 103, "coequipier": "A", "club_commun": "X"}, {"club_tm_id": 120, "coequipier": "B", "club_commun": "X"},
              {"club_tm_id": 102, "coequipier": "C", "club_commun": "X"}, {"club_tm_id": 999, "coequipier": "D", "club_commun": "X"}]
     t = r.clubs_compatibles(proximite, liens, {i: (f"c{i}", "L") for i in range(1, 21)}, [club(1, "c1"), club(2, "c2", minutes=0)],
-                            {100 + i: i for i in range(1, 21)})
+                            {100 + i: i for i in range(1, 21)}, {3: 1.5})
     assert "c1" not in set(t["Club"]) and "c2" not in set(t["Club"])        # clubs du joueur, même avec 0 minute
-    assert t["Club"][0] == "c3"                                             # les deux critères d'abord
-    assert set(t["Club"]) == {f"c{i}" for i in range(3, 12)} | {"c20"}
+    # les deux critères, puis un coéquipier, puis 5 styles proches au maximum
+    assert list(t["Club"]) == ["c3", "c20", "c4", "c5", "c6", "c7", "c8"]
+    assert t["Points par match"][0] == 1.5
     assert r.proximite_style(styles, 99) == {}
-    assert r.clubs_compatibles({}, [], {1: ("c1", "L")}, [], {}).empty
+    assert r.clubs_compatibles({}, [], {1: ("c1", "L")}, [], {}, {}).empty
+    assert r.points_par_match([{"home_team_id": 1, "away_team_id": 2, "home_score": 1, "away_score": 0},
+                               {"home_team_id": 2, "away_team_id": 1, "home_score": 1, "away_score": 1}]) == {1: 2.0, 2: 0.5}
 
 
 def test_fiabilite_sans_fichier(tmp_path, monkeypatch):
