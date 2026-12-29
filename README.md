@@ -210,11 +210,15 @@ docker compose restart app                   # après une modification de lot3/ 
 
 `docker compose down -v` efface les bases : il faut ensuite tout recharger.
 
+**Ne pas utiliser `docker-compose.lot3.yml` sur une machine où le projet est chargé.** Il partage les volumes de `docker-compose.yml` :
+`down -v` avec ce fichier efface aussi la base principale.
+
 **Synchronisation MongoDB vers Neo4j (change stream)**, dans un second terminal :
 ```powershell
 python -m lot3.sync
 ```
-Chaque ligne ajoutée ou modifiée dans `player_season` est copiée dans Neo4j (relation `SEASON_STATS`).
+Chaque ligne ajoutée ou modifiée dans `player_season` est copiée dans Neo4j (relation `SEASON_STATS`). L'existant et les suppressions
+ne sont pas copiés. Mesure : [change_stream.txt](docs/preuves/change_stream.txt).
 
 ## Tests
 
