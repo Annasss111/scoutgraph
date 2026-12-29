@@ -2,7 +2,7 @@
  "date": "2026-12-29T01:36:38",
  "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
  "prompt": "v5",
- "commit": "2810b1f",
+ "commit": "a4b5f3f",
  "resume": {
   "questions": 30,
   "reussies": 21,

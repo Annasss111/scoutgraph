@@ -1,6 +1,6 @@
 # Assistant en français : résultats
 
-Passage unique du 2026-12-29 01:36, commit `2810b1f`, modèle `qwen2.5-coder:7b-instruct-q4_K_M`, prompt v5. Règles : `lot4/PROTOCOLE.md`.
+Passage unique du 2026-12-29 01:36, commit `a4b5f3f`, modèle `qwen2.5-coder:7b-instruct-q4_K_M`, prompt v5. Règles : `lot4/PROTOCOLE.md`.
 
 **21 questions réussies sur 30, soit 70 % (intervalle à 95 % : 52 % à 83 %).** Les trois répétitions donnent les mêmes requêtes et les mêmes résultats.
 

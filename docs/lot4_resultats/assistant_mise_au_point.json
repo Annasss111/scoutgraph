@@ -3,7 +3,7 @@
   "date": "2026-12-29T01:27:32",
   "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
   "prompt": "v1",
-  "commit": "5802f50",
+  "commit": "95ed8c7",
   "score": 7,
   "sorties": [
    {
@@ -328,7 +328,7 @@
   "date": "2026-12-29T01:28:11",
   "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
   "prompt": "v2",
-  "commit": "01b1e44",
+  "commit": "8a32fcf",
   "score": 7,
   "sorties": [
    {
@@ -660,7 +660,7 @@
   "date": "2026-12-29T01:28:58",
   "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
   "prompt": "v3",
-  "commit": "675ec0b",
+  "commit": "52b0bd5",
   "score": 8,
   "sorties": [
    {
@@ -1015,7 +1015,7 @@
   "date": "2026-12-29T01:29:40",
   "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
   "prompt": "v4",
-  "commit": "aeabda2",
+  "commit": "7df0084",
   "score": 10,
   "sorties": [
    {
@@ -1377,7 +1377,7 @@
   "date": "2026-12-29T01:30:14",
   "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
   "prompt": "v5",
-  "commit": "aa3dca3",
+  "commit": "06088e4",
   "score": 11,
   "sorties": [
    {
@@ -1746,7 +1746,7 @@
   "date": "2026-12-29T01:32:22",
   "modele": "qwen2.5-coder:7b-instruct-q4_K_M",
   "prompt": "v5",
-  "commit": "aa3dca3",
+  "commit": "06088e4",
   "score": 11,
   "sorties": [
    {
