@@ -118,6 +118,17 @@ def main():
     for m in sorted({l["methode"] for l in lignes}):
         print(f"   {m} : " + ", ".join(f"{k} {v}" for k, v in Counter(issue(l)[0] for l in lignes if l["methode"] == m).most_common()))
 
+    # Ajouté après le premier calcul : la méthode voit-elle un lien volontairement faux (joueur suivant de la liste du club) ?
+    faux = []
+    for l in lignes:
+        if l["lien"] is not None:
+            autres = [i for i in sorted(l["scores"]) if i != l["lien"]]
+            faux.append({**l, "lien": next((i for i in autres if i > l["lien"]), autres[0])})
+    print("\nContrôle avec des liens volontairement faux (ajouté après le premier calcul) : "
+          + ", ".join(f"{k} {v}" for k, v in Counter(issue(l)[0] for l in faux).most_common()))
+    ambigus = [l for l in lignes if issue(l)[0] == "ambigu"]
+    print(f"Ambigus dont le lien est le meilleur candidat : {sum(max(l['scores'], key=l['scores'].get) == l['lien'] for l in ambigus)}/{len(ambigus)}")
+
     noms = {p["tm_id"]: p["name"] for p in db.tm_players.find({}, {"tm_id": 1, "name": 1})}
     noms = {**{a["_id"]: a["n"] for a in db.tm_appearances.aggregate([{"$group": {"_id": "$tm_id", "n": {"$first": "$player_name"}}}])}, **noms}
 
