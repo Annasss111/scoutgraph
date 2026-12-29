@@ -109,8 +109,12 @@ des personnes extérieures au projet.
 
 ## Questions sur le projet entier
 
-- **Sharding (ET7)** : pas réalisé à ce jour. Le dire si la question vient.
-- **Audit de 200 joueurs (lot 2)** : précision et rappel non mesurés tant que l'audit n'est pas rempli. Ne pas citer « 95 % ».
+- **Sharding (ET7)** : deux clés comparées sur un cluster d'essai. `match_id` haché répartit à 50/50 ; `competition_id` n'a que 4 valeurs. Aucun gain de
+  vitesse montré, car tout tourne sur une machine. Cinq questions préparées dans [sharding.md](sharding.md).
+- **Rapprochement des joueurs (lot 2)** : le contrôle manuel prévu n'a pas été fait. Une vérification automatique compare les matchs et les minutes : 0 lien contredit
+  sur 2 170 cas décidables, 9 liens manquants, 100 lignes sans réponse. Dire « vérification automatique ». Détail : [verification_player_map.md](preuves/verification_player_map.md).
+- **Trois cas de réseaux de passes (lot 3)** : Naples confirme l'attente, Leicester la contredit en grande partie, et à Paris Ibrahimović n'est que 6e. Cinq questions
+  préparées dans [lot3_cas.md](lot3_cas.md).
 - **Change stream (ET5)** : 20 ms de délai médian, dans un environnement de test. Il faut lancer `python -m lot3.sync` avant de modifier un joueur.
 
 L'état de chaque exigence est dans [conformite.md](conformite.md).

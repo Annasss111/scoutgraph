@@ -101,6 +101,17 @@ python sharding/mesurer.py requetes
 
 Le chargement a pris 231 s. Prévoir 6 Go de mémoire libre. Il s'arrête si le disque passe sous 15 Go.
 
+### Garder le cluster pour la soutenance
+
+Le cluster chargé est gardé arrêté. Pas besoin de relancer `charger.py`, qui recommence tout.
+
+```powershell
+docker compose -f docker-compose.sharding.yml start      # démarrer, attendre environ 30 secondes
+python sharding/mesurer.py etat
+docker compose -f docker-compose.sharding.yml stop       # arrêter
+docker compose -f docker-compose.sharding.yml down -v    # supprimer : efface seulement ce cluster
+```
+
 ## 6. À savoir expliquer
 
 **1. Qu'est-ce que le sharding ?** On répartit les documents d'une collection sur plusieurs serveurs. Le `mongos` reçoit la requête et l'envoie aux bons shards.

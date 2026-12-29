@@ -225,7 +225,11 @@ ne sont pas copiés. Mesure : [change_stream.txt](docs/preuves/change_stream.txt
 ```powershell
 python -m pytest -q
 python scripts/test_entity_resolution.py
+python scripts/verifier_player_map.py
 ```
+
+La dernière commande compare les liens entre joueurs aux matchs joués ([résultat](docs/preuves/verification_player_map.md)). Elle demande
+`data/audit_player_map_200.csv`, créé par `python scripts/audit_player_map.py export`.
 
 Les tests des pages demandent les bases chargées en entier.
 
@@ -263,5 +267,13 @@ services:
 | 2 | Rapprochement et transferts | Ghaith Sayari | [data_contracts.md](docs/data_contracts.md) |
 | 3 | Réseaux de passes | Sahar Elloumi | [lot3.md](docs/lot3.md) |
 | 4 | Valeur et recrutement | Mohamed Anas Daoud | [lot4.md](docs/lot4.md) |
+
+Qui a fait quoi :
+
+- **Salma Sghaier** : chargement StatsBomb, validation et index, `player_season`, `pass_edges`, page Performance.
+- **Ghaith Sayari** : chargement Transfermarkt, rapprochement des clubs, matchs et joueurs, graphe des transferts, page Transferts.
+- **Sahar Elloumi** : réseaux de passes, scores GDS, simulation d'absence, styles, change stream, page Style de jeu.
+- **Mohamed Anas Daoud** : lot 4 complet. Et en complément des autres lots : corrections de liens et d'affichage, mesures des index et du change stream,
+  [sharding](docs/sharding.md), [trois cas de réseaux de passes](docs/lot3_cas.md), vérification automatique de `player_map`, documentation générale.
 
 État de chaque exigence : [docs/conformite.md](docs/conformite.md).

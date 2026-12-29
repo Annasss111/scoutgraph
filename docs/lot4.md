@@ -70,7 +70,8 @@ Cypher. La requête est contrôlée, exécutée en lecture seule et affichée. L
   pas les transferts. Détail dans le [protocole](../lot4/PROTOCOLE.md).
 - **Matchs absents de StatsBomb** : 3 en Ligue 1 (Troyes–Bordeaux, Saint-Étienne–PSG, Bastia–Gazélec), soit 1 517 matchs au lieu de 1 520.
 - **Minutes** : temps additionnel compris.
-- **Rapprochement des joueurs** (lot 2) : l'audit de 200 joueurs n'est pas annoté. Des erreurs de lien restent possibles ; deux ont été corrigées
+- **Rapprochement des joueurs** (lot 2) : une [vérification automatique](preuves/verification_player_map.md) ne contredit aucun lien à 900 minutes ou plus, mais 79 lignes sur
+  1 347 restent sans réponse, dont Markel Susaeta. Deux erreurs de lien avaient été corrigées auparavant
   dans `lot4/corrections.json`.
 - **Versions** : celles de rapidfuzz et unidecode utilisées à l'origine par le lot 2 sont inconnues ; celles de `requirements.txt` ont été testées ici.
 - **Assistant** : questions, prompt et lexique ont le même auteur. Le taux peut être plus bas avec d'autres utilisateurs.
